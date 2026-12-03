@@ -1,0 +1,20 @@
+# 1. 編譯產物 (這些絕對不要傳)
+build/
+bin/
+lib/
+*.o
+*.a
+*.so
+*.exe
+cp_knn_exec
+debug_test
+real_data_exp
+
+# 2. Python 垃圾檔
+__pycache__/
+*.pyc
+venv/
+
+# 3. 系統垃圾檔
+.vscode/
+.DS_Store
