@@ -28,6 +28,7 @@ Measured on UCI digits (1297 records, 64 features, 10 classes):
 |---|---|---|
 | One cloud, distance + filter, `K_out` = 8 | 128-bit | 5/5 queries correct |
 | One cloud, distance + filter, `K_out` = 16 | 128-bit | 1/1 query correct |
+| One cloud, distance + filter, `K_out` = 32 | 128-bit | 1/1 query correct |
 | 2 clouds, full flow, queries 0–9 | **not 128-bit** | 10/10 labels equal plaintext k-NN |
 | 2 clouds, full flow, the 11 queries decided by one vote | **not 128-bit** | 11/11 labels equal plaintext k-NN |
 | C++ end to end, 2 clouds with 2 records each | **not 128-bit** | 6/6 labels equal plaintext k-NN |
@@ -36,7 +37,7 @@ Timings, memory, communication and failed configurations are in [`simd_topk/READ
 
 ### Limitations
 
-- The 128-bit results cover 6 queries on one data set and one cloud. They do not establish a general accuracy.
+- The 128-bit results cover 7 query runs (5 different queries) on one data set and one cloud. They do not establish a general accuracy.
 - The full multi-cloud flow has not been run with 128-bit parameters.
 - PRE uses OpenFHE's `INDCPA` mode, the only one it supports for CKKS. HRA security is not provided, and no noise
   flooding is applied to decrypted results.
