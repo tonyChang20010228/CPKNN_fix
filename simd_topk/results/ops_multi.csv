@@ -1,0 +1,10 @@
+setting,phase,layers,f3,boot,rot,mult_ct,mult_pt,mult_scalar,add,pre,seconds
+multi clouds=2 k=5 K_out=8,cloud0:distance,0,0,0,0,64,1,0,128,0,1.9
+multi clouds=2 k=5 K_out=8,cloud0:filter,31,892,269,682,4801,62,3568,3761,0,400.0
+multi clouds=2 k=5 K_out=8,cloud0:mask+PRE,0,0,0,0,0,11,0,0,11,0.1
+multi clouds=2 k=5 K_out=8,cloud1:distance,0,0,0,0,64,1,0,128,0,2.0
+multi clouds=2 k=5 K_out=8,cloud1:filter,31,892,269,682,4801,62,3568,3761,0,385.8
+multi clouds=2 k=5 K_out=8,cloud1:mask+PRE,0,0,0,0,0,11,0,0,11,0.1
+multi clouds=2 k=5 K_out=8,coordinator:merge,0,0,0,11,0,0,0,11,0,0.1
+multi clouds=2 k=5 K_out=8,coordinator:sort,10,288,88,220,1550,20,1152,1214,0,128.6
+multi clouds=2 k=5 K_out=8,coordinator:vote+argmax,0,54,10,59,278,29,225,248,1,14.4

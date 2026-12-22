@@ -1,0 +1,6 @@
+### qs_filter n=32 T=8 Kt=8 kcap=16 k=5 ring=16384 scale=50 depth=55 sharpen=6 dd=cmp dc=sign de=eq compact=1 levels_mask=36 levels_total=53
+query,0,pass1_s,260.874,pass2_s,259.234,level_m,35,level_c,19,kept_plain,8,ambiguous,24,max_mask_err_unamb,4.22662e-13,plain_topk_in_mask,1,compact_s,143.114,per_eq_s,0.27952,level_idx,36,level_out,52,placed,8,kcap_contains,1,label_mass_err,0.00255191
+query,1,pass1_s,258.692,pass2_s,258.896,level_m,35,level_c,19,kept_plain,10,ambiguous,8,max_mask_err_unamb,8.73163e-13,plain_topk_in_mask,1,compact_s,141.793,per_eq_s,0.276939,level_idx,36,level_out,52,placed,3,kcap_contains,0,label_mass_err,6.99739
+summary,queries,2,mean_pass1_s,259.783,mean_pass2_s,259.065,max_mask_err_unamb,8.73163e-13,plain_topk_in_mask_pct,100,mean_compact_s,142.454,kcap_contains_pct,50,max_label_mass_err,6.99739
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 22:45.10
+	Maximum resident set size (kbytes): 4108244

@@ -1,0 +1,48 @@
+# Variant "fix" = HEAD sources + (1) KeyManager: SetKeySwitchTechnique(HYBRID) instead of BV, (2) InnerProduct RotSum rotates ct_sum. Values copied from the console run.
+### pre x100 (HYBRID)   [mode,tag,ring,scale,depth,metric,value]
+pre,hyb,16384,50,21,pre_trials,100
+pre,hyb,16384,50,21,pre_decode_failures,0
+pre,hyb,16384,50,21,pre_max_abs_err_ok_runs,8.627210057e-12
+pre,hyb,16384,50,21,control_no_pre_max_abs_err,1.001787542e-11
+pre,hyb,16384,50,10,pre_trials,100
+pre,hyb,16384,50,10,pre_decode_failures,0
+pre,hyb,16384,50,10,pre_max_abs_err_ok_runs,9.30722166e-12
+pre,hyb,16384,50,10,control_no_pre_max_abs_err,8.539058349e-12
+pre,hyb,16384,50,5,pre_trials,100
+pre,hyb,16384,50,5,pre_decode_failures,0
+pre,hyb,16384,50,5,pre_max_abs_err_ok_runs,9.628048359e-12
+pre,hyb,16384,50,5,control_no_pre_max_abs_err,8.917172556e-12
+# BV key switching (HEAD): 10/10 failures. HYBRID + passing the destination public key to ReEncrypt: 10/10 NaN (single run, 10 trials).
+### dist x100 (HYBRID+rotfix)
+dist,fix,16384,50,21,level_d,2
+dist,fix,16384,50,21,trials,100
+dist,fix,16384,50,21,avg_abs_err_slot0,3.36896e-11
+dist,fix,16384,50,21,max_abs_err_slot0,9.44524e-11
+dist,fix,16384,50,21,max_rel_err_slot0,3.39088e-11
+dist,fix,16384,50,21,avg_abs_err_slot7,2.92053e-11
+### unit (HYBRID+rotfix), tau_inv=8.0
+unit,fix,16384,50,21,t_inner_product_s,0.320977
+unit,fix,16384,50,21,level_after_ip,1
+unit,fix,16384,50,21,t_approxlt_s,0.142017
+unit,fix,16384,50,21,level_after_approxlt,8
+unit,fix,16384,50,21,approxlt_out_0.10_lt_0.05,0.119813
+unit,fix,16384,50,21,approxlt_out_0.05_lt_0.10,0.880187
+unit,fix,16384,50,21,t_reencrypt_s,0.0237003
+unit,fix,16384,50,21,ct_bytes_fresh,6.03446e+06
+unit,fix,16384,50,21,ct_bytes_after_reenc,6.03538e+06
+unit,fix,16384,50,21,reenc_decrypt_err,1.03299e-12
+unit,fix,16384,50,21,t_compareswap_s,0.240885
+unit,fix,16384,50,21,level_after_cswap_1,9
+unit,fix,16384,50,21,level_after_cswap_2,18
+unit,fix,16384,50,21,level_after_cswap_3,21
+# cswap chain failed at step 4: DropLastElement: Removing last element of DCRTPoly renders it invalid.
+### local time (HYBRID+rotfix), 2 queries each (t_local includes distance + placeholder filter + PRE)
+local,fix,16384,50,21,N=10,t_local_s_per_query,3.71359
+local,fix,16384,50,21,N=20,t_local_s_per_query,6.75782
+local,fix,16384,50,21,N=40,t_local_s_per_query,13.0419
+### e2e (HYBRID+rotfix), M=2, N=1 per cloud, k=1, 3-4 queries. Not the thesis parameters.
+ring16384 depth21 (L=2,4,8): all queries FAIL: "current multiplicative depth [21] is insufficient"
+ring32768 scale45 depth40 (L=2,4): all queries FAIL (same message)
+ring32768 scale45 depth50/60, tau_inv=8.0: pipeline runs, final decryption FAILS (approximation error too high)
+ring32768 scale45 depth50, tau_inv=0.5: 3/4 queries decrypt; 1 fails; ~6.2 s/query total; cloud->coordinator 143 MB/query
+ring32768 scale45 depth50, tau_inv=0.125: 4/4 decrypt; final vector is NOT one-hot, e.g. out[0..9]=0.2288 0.2288 0.2283 0.2287 0.2287 0.2287 0.2283 0.0610 0.0610 0.0610; argmax label disagrees with plaintext in 4/4 queries (N=1, so this is only a smoke test)

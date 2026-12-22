@@ -1,6 +1,7 @@
 // src/KeyManager.cpp
 // 由於您在 FHE_Params.h 中修正了路徑，這裡使用相對路徑
 #include "../include/KeyManager.h" 
+#include "../include/onehot_argmax.h"
 #include <stdexcept>
 #include <algorithm>
 
@@ -21,7 +22,8 @@ KeyManager::KeyManager(const FHEParams& p) : params(p) {
     // ★★★ 新增這一行：關閉安全檢查，允許使用 16384 ★★★
     parameters.SetSecurityLevel(HEStd_NotSet);
 
-    parameters.SetKeySwitchTechnique(BV); 
+    // HYBRID is required for CKKS proxy re-encryption to decrypt correctly (BV failed 10/10, see README).
+    parameters.SetKeySwitchTechnique(HYBRID);
 
     // ★★★ 新增這一行：加大首項模數 ★★★
     // 預設通常跟 scale_bits 一樣 (約 30)，但經過深層運算後噪音很大。
@@ -176,4 +178,10 @@ void KeyManager::generateFHEAuxKeys(const std::string& source_id, const std::vec
 
     std::cout << "KM: Generated FHE Aux Keys (Relin/Rot) using " << source_id << "'s SK." << std::endl;
     std::cout << "KM: Aux Keys injected into CryptoContext." << std::endl;
+}
+
+// Rotation keys for Coordinator::ParallelTreeArgMax
+void KeyManager::generateArgMaxKeys(const std::string& id) {
+    cc->EvalRotateKeyGen(entity_keys.at(id).sk, onehot::RotationsNeeded(params.num_classes));
+    std::cout << "KM: Generated ArgMax rotation keys for " << id << std::endl;
 }

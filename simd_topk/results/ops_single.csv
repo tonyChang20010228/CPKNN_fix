@@ -1,0 +1,7 @@
+setting,phase,layers,f3,boot,rot,mult_ct,mult_pt,mult_scalar,add,pre,seconds
+single N=2048 K_out=8 onehot,distance,0,0,0,0,64,1,0,128,0,7.1
+single N=2048 K_out=8 onehot,filter,35,1007,300,770,5420,70,4028,4246,0,439.9
+single N=2048 K_out=16 onehot,distance,0,0,0,0,64,1,0,128,0,1.8
+single N=2048 K_out=16 onehot,filter,41,1180,357,902,6351,82,4720,4975,0,511.2
+single N=2048 K_out=32 onehot,distance,0,0,0,0,64,1,0,128,0,1.7
+single N=2048 K_out=32 onehot,filter,46,1324,406,1012,7126,92,5296,5582,0,586.0

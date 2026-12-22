@@ -1,0 +1,12 @@
+### packed_filter n=8 W=8 C=10 slots=128 kcap=4 k=3 ring=32768 depth=48 after=26 design=cmp levels_per_stage=12 stages=6
+setup_s,3.85793
+query,0,pack_s,0.327179,sort_s,44.0339,stages,6,boots,6,topk_dist_err,0.00894074,kcap_contains,1,vote_agree(old metric, tie counted as miss),0,vote_l1,0.0396773,mass_err,6.75418e-06,max_inversion,0
+query,1,pack_s,0.293519,sort_s,43.5151,stages,6,boots,6,topk_dist_err,0.00689681,kcap_contains,1,vote_agree,1,vote_l1,0.062169,mass_err,0.000133184,max_inversion,0
+summary,queries,2,mean_sort_s,43.7745,mean_stage_s,7.29575,max_topk_dist_err,0.00894074,max_vote_l1,0.062169,max_mass_err,0.000133184
+peak RSS 6.7 GB
+### packed_filter n=64 W=64 C=10 slots=1024 kcap=16 k=5 ring=32768 depth=48 after=26 design=cmp tol=0.02
+setup_s,5.42962
+query,0,pack_s,1.52619,sort_s,192.896,stages,21,boots,22,topk_dist_err,0.025729,kcap_contains,0,vote_agree,1,vote_l1,0.40676,mass_err,0.0100158,max_inversion,0.00131892,final_level,33
+query,1,pack_s,1.46318,sort_s,323.442,stages,21,boots,22,topk_dist_err,0.019494,kcap_contains,1,vote_agree,1,vote_l1,0.330445,mass_err,0.00254644,max_inversion,0,final_level,33
+summary,queries,2,mean_pack_s,1.49468,mean_sort_s,258.169,mean_stage_s,12.2938,kcap_contains_pct,50,vote_agree_pct,100,max_topk_dist_err,0.025729,max_vote_l1,0.40676,max_mass_err,0.0100158,max_inversion,0.00131892
+peak RSS 10.25 GB

@@ -1,0 +1,15 @@
+query,N,Kout,layers,ring,depth,scale,secure,onehot,correct,err_dist,err_label,min_gap,seconds,boots,boot_seconds,rss_gb,threads,prec,clean
+0,2048,8,35,8192,36,59,False,False,True,1.73e-11,1.33e-11,2.68e-08,368.2,273,345.0,2.08,default,18,True
+0,2048,8,35,131072,36,59,True,False,True,3.17e-09,1.52e-09,2.68e-08,7397.7,273,7036.0,32.16,default,17,True
+0,2048,16,41,8192,36,59,False,False,True,1.66e-11,1.61e-11,2.68e-08,436.4,321,409.0,2.09,default,18,True
+1,2048,16,41,8192,36,59,False,False,True,1.63e-11,1.49e-11,2.68e-08,430.1,321,402.9,2.09,default,18,True
+2,2048,16,41,8192,36,59,False,False,True,1.60e-11,1.70e-11,2.68e-08,846.7,321,803.1,2.09,default,18,True
+0,2048,32,46,8192,36,59,False,False,True,1.76e-11,1.89e-11,2.68e-08,998.3,361,947.7,3.36,default,18,True
+1,2048,32,46,8192,36,59,False,False,True,1.79e-11,2.00e-11,2.68e-08,844.5,361,801.8,3.36,default,18,True
+2,2048,32,46,8192,36,59,False,False,True,1.90e-11,1.97e-11,2.68e-08,751.8,361,711.9,3.36,default,18,True
+0,2048,8,35,8192,36,59,False,True,True,1.39e-11,1.70e-11,2.68e-08,438.8,300,410.1,2.18,default,18,True
+0,2048,8,35,131072,36,59,True,True,True,3.25e-09,1.64e-09,2.68e-08,8161.6,300,7757.9,32.16,default,17,True
+1,2048,8,35,131072,36,59,True,True,True,2.98e-09,1.61e-09,2.68e-08,8166.7,300,7765.2,32.16,default,17,True
+2,2048,8,35,131072,36,59,True,True,True,2.84e-08,1.00e+00,2.68e-08,8048.1,300,7653.4,32.16,default,17,True
+3,2048,8,35,131072,36,59,True,True,True,3.13e-09,1.67e-09,2.68e-08,8086.6,300,7689.9,32.16,default,17,True
+4,2048,8,35,131072,36,59,True,True,True,2.88e-09,1.69e-09,2.68e-08,8059.6,300,7664.3,32.16,default,17,True

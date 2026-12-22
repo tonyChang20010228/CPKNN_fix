@@ -1,0 +1,12 @@
+query,N,Kout,layers,ring,depth,scale,secure,onehot,correct,err_dist,err_label,min_gap,seconds,boots,boot_seconds,rss_gb,threads
+0,2048,8,35,8192,36,59,False,False,True,4.92e-11,5.06e-11,2.68e-08,354.3,274,332.2,2.08,default
+1,2048,8,35,8192,36,59,False,False,True,4.66e-11,5.53e-11,2.68e-08,367.7,274,344.0,2.1,default
+2,2048,8,35,8192,36,59,False,False,True,4.48e-11,4.91e-11,2.68e-08,353.0,274,330.3,2.1,default
+3,2048,8,35,8192,36,59,False,False,True,4.40e-11,4.65e-11,2.68e-08,348.7,274,326.6,2.1,default
+4,2048,8,35,8192,36,59,False,False,True,5.23e-11,4.23e-11,2.68e-08,349.7,274,326.4,2.1,default
+5,2048,8,35,8192,36,59,False,False,True,5.33e-11,4.77e-11,2.68e-08,355.7,274,333.7,2.1,default
+6,2048,8,35,8192,36,59,False,False,True,5.00e-11,5.16e-11,2.68e-08,349.5,274,327.6,2.1,default
+7,2048,8,35,8192,36,59,False,False,True,5.40e-11,5.53e-11,2.68e-08,349.5,274,328.8,2.1,default
+8,2048,8,35,8192,36,59,False,False,True,4.88e-11,5.06e-11,2.68e-08,348.8,274,328.3,2.1,default
+9,2048,8,35,8192,36,59,False,False,True,5.86e-11,5.16e-11,2.68e-08,348.1,274,325.0,2.1,default
+0,2048,8,35,131072,36,59,True,False,False,7.09e-08,4.00e-09,2.68e-08,7462.3,274,7115.0,32.15,default

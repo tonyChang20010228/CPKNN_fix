@@ -1,0 +1,38 @@
+### qs_filter n=16 T=8 Kt=4 kcap=8 k=3 ring=16384 scale=50 depth=55 sharpen=6 dd=cmp dc=sign de=eq compact=1 levels_mask=36 levels_total=53
+dbg,j,0,m,0.998668,mstar,1,amb,1,dn,0.56777
+dbg,j,1,m,1,mstar,1,amb,0,dn,0.407921
+dbg,j,2,m,2.58647e-13,mstar,0,amb,0,dn,0.652673
+dbg,j,3,m,-2.17612e-13,mstar,0,amb,0,dn,0.708537
+dbg,j,4,m,-8.43706e-15,mstar,0,amb,1,dn,0.745872
+dbg,j,5,m,-1.50508e-13,mstar,0,amb,0,dn,0.980392
+dbg,j,6,m,1,mstar,1,amb,0,dn,0.522138
+dbg,j,7,m,-2.10682e-14,mstar,0,amb,0,dn,0.7196
+dbg,j,8,m,1,mstar,1,amb,0,dn,0.381371
+dbg,j,9,m,1,mstar,1,amb,0,dn,0.513289
+dbg,j,10,m,1,mstar,1,amb,0,dn,0.184187
+dbg,j,11,m,3.68958e-13,mstar,0,amb,0,dn,0.819989
+dbg,j,12,m,-3.95901e-13,mstar,0,amb,0,dn,0.840455
+dbg,j,13,m,-3.50476e-13,mstar,0,amb,0,dn,0.617274
+dbg,j,14,m,-6.17764e-13,mstar,0,amb,1,dn,0.571642
+dbg,j,15,m,-3.50688e-14,mstar,0,amb,0,dn,0.691944
+query,0,pass1_s,140.671,pass2_s,132.755,level_m,35,level_c,19,kept_plain,6,ambiguous,3,max_mask_err_unamb,5.03597e-13,plain_topk_in_mask,1,compact_s,41.6567,per_eq_s,0.325443,level_idx,36,level_out,52,placed,6,kcap_contains,1,label_mass_err,0.0324449
+dbg,j,0,m,-2.80115e-13,mstar,0,amb,0,dn,0.663459
+dbg,j,1,m,1,mstar,1,amb,0,dn,0.408474
+dbg,j,2,m,1,mstar,1,amb,0,dn,0.427556
+dbg,j,3,m,1,mstar,1,amb,0,dn,0.383307
+dbg,j,4,m,-5.84568e-14,mstar,0,amb,1,dn,0.53403
+dbg,j,5,m,-1.39882e-13,mstar,0,amb,0,dn,0.850964
+dbg,j,6,m,4.07504e-13,mstar,0,amb,1,dn,0.533754
+dbg,j,7,m,-2.97695e-14,mstar,0,amb,0,dn,0.573578
+dbg,j,8,m,1,mstar,1,amb,0,dn,0.272408
+dbg,j,9,m,1,mstar,1,amb,0,dn,0
+dbg,j,10,m,-6.64944e-13,mstar,0,amb,1,dn,0.507204
+dbg,j,11,m,7.58579e-14,mstar,0,amb,0,dn,0.564451
+dbg,j,12,m,1,mstar,1,amb,0,dn,0.398518
+dbg,j,13,m,1,mstar,1,amb,0,dn,0.202992
+dbg,j,14,m,-1.5672e-12,mstar,0,amb,1,dn,0.497525
+dbg,j,15,m,-9.91652e-13,mstar,0,amb,0,dn,0.717387
+query,1,pass1_s,139.615,pass2_s,131.923,level_m,35,level_c,19,kept_plain,7,ambiguous,4,max_mask_err_unamb,9.91652e-13,plain_topk_in_mask,1,compact_s,41.0853,per_eq_s,0.320979,level_idx,36,level_out,52,placed,7,kcap_contains,1,label_mass_err,0.000828576
+summary,queries,2,mean_pass1_s,140.143,mean_pass2_s,132.339,max_mask_err_unamb,9.91652e-13,plain_topk_in_mask_pct,100,mean_compact_s,41.371,kcap_contains_pct,100,max_label_mass_err,0.0324449
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 10:48.71
+	Maximum resident set size (kbytes): 3611872

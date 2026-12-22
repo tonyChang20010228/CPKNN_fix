@@ -1,149 +1,152 @@
 // src/main.cpp
+// Smallest end-to-end run of the protocol roles: 2 clouds with 2 records each, k=3, 3 classes.
+// The result is checked against plaintext k-NN; exit code 1 on mismatch.
+// The local filter is still a placeholder: it keeps everything only because K_out equals the cloud size.
 #include "../include/CloudEntities.h"
 #include "../include/KeyManager.h"
 #include "../include/Querist.h"
+#include <algorithm>
+#include <cmath>
 #include <iostream>
 #include <map>
-#include <vector>
 #include <stdexcept>
-#include <algorithm>
+#include <vector>
 
-// 輔助函數：處理明文數據的編碼、加密 (Data Owner's tool)
-Ciphertext<DCRTPoly> EncryptVector(
-    const CryptoContext<DCRTPoly>& cc, 
-    const PublicKey<DCRTPoly>& pk, 
-    const std::vector<double>& data_vector) 
-{
-    // 這裡應包含數據標準化和編碼邏輯
-    Plaintext plaintext = cc->MakeCKKSPackedPlaintext(data_vector);
-    
-    // 使用目標 Cloud 的公鑰 pk 進行 PKE 加密
-    Ciphertext<DCRTPoly> ct = cc->Encrypt(pk, plaintext);
+namespace {
 
-    return ct;
+// DataCloud::performLocalkNN sums slots with rotations 1..512, so records and queries
+// are repeated with period 1024: every slot then holds the full inner product.
+std::vector<double> Tile(const std::vector<double>& v, size_t slots) {
+    std::vector<double> out(slots, 0.0);
+    for (size_t s = 0; s < slots; ++s) {
+        if (s % 1024 < v.size()) {
+            out[s] = v[s % 1024];
+        }
+    }
+    return out;
 }
 
-void RunCPkNNSystem() {
-    
-    // --- 0. 參數設定 (終極方案: Ring 32768 + 金鑰瘦身) ---
+Ciphertext<DCRTPoly> EncryptVector(const CryptoContext<DCRTPoly>& cc, const PublicKey<DCRTPoly>& pk,
+                                   const std::vector<double>& v) {
+    return cc->Encrypt(pk, cc->MakeCKKSPackedPlaintext(v));
+}
+
+struct Record {
+    std::vector<double> x;  // features in [0,1]
+    int                 label;
+};
+
+double Score(const std::vector<double>& x, const std::vector<double>& q) {
+    double s = 0;
+    for (size_t i = 0; i < x.size(); ++i) {
+        s += x[i] * x[i] - 2 * x[i] * q[i];
+    }
+    return s;
+}
+
+}  // namespace
+
+int RunCPkNNSystem() {
+    // --- 0. parameters (not 128-bit secure, see README) ---
     FHEParams params;
+    params.ring_dim    = 32768;
+    params.scale_bits  = 45;
+    params.mult_depth  = 52;
+    params.k_nearest   = 3;
+    params.k_out_local = 2;
+    params.num_classes = 3;
 
-    // 1. 恢復標準高精度 (因為 Ring 變大了，我們有足夠空間)
-    params.scale_bits = 40;      
-    
-    // 2. 深度設定 34 (確保 ArgMax 跑得完)
-    params.mult_depth = 38;      
-    
-    // 3. ★關鍵★：開啟 32768 Ring Dimension
-    // 這能容納 >1500 bits 的模數，解決 "approximation error" 解密失敗的問題
-    params.ring_dim = 32768;     
+    const std::vector<double> query = {0.5, 0.2, 0.8, 0.1};
+    const std::map<std::string, std::vector<Record>> data = {
+        {"CloudA", {{{0.9, 0.9, 0.1, 0.9}, 0}, {{0.5, 0.2, 0.8, 0.1}, 1}}},
+        {"CloudB", {{{0.1, 0.8, 0.2, 0.6}, 2}, {{0.2, 0.4, 0.6, 0.3}, 1}}},
+    };
+    // public bound for features and query in [0,1]^d: -d <= ||x||^2 - 2<x,q> <= d
+    params.score_lo = -static_cast<double>(query.size());
+    params.score_hi = static_cast<double>(query.size());
 
-    // 4. 正規化參數
-    params.tau_inv = 1.0; // 0.125
-
-    std::vector<std::string> cloud_ids = {"CloudA", "CloudB"}; 
-    const std::string coord_id = "Coordinator";
+    const std::string coord_id   = "Coordinator";
     const std::string querist_id = "Querist";
-    
-    // 數據模擬
-    std::vector<double> query_data = {0.5, -0.2, 1.0, 0.0}; 
-    std::vector<double> dataset_x_mock = {0.1, 0.2, 0.3, 0.4}; 
-    std::vector<double> dataset_y_mock = {0.0, 1.0, 0.0};      
-    std::vector<double> dataset_norm_mock = {0.3};             
-    
-    // --------------------------------------------------------
-    // 1. 系統初始化 (KeyManager)
-    // --------------------------------------------------------
+
+    // --- 1. keys ---
     KeyManager km(params);
     CryptoContext<DCRTPoly> cc = km.getContext();
+    const size_t slots = cc->GetRingDimension() / 2;
 
-    // ★★★ 限制旋轉金鑰數量 (省記憶體關鍵) ★★★
-    // 原本 slots 是 16384，產生所有 2 的冪次金鑰會爆記憶體
-    // 實際上我們只用到比較小的旋轉 (例如 Bitonic Sort 內)，1024 綽綽有餘
-    // 注意：這個 rot_list 只是為了傳給 KeyManager (如果需要的話)，
-    // 但我們現在透過 generateSingleKeyPair 內部邏輯控制比較安全。
-    
-    // --------------------------------------------------------
-    // 2. 金鑰生成與分發 (改為手動控制，不使用 generateAllEntityKeys)
-    // --------------------------------------------------------
-    std::cout << "--- KM: Generating Keys (Optimized for RAM) ---" << std::endl;
-
-    // 2.1 Querist: 不需要運算，設為 false (省下巨大的 Relin/Rot Key)
-    km.generateSingleKeyPair(querist_id, false); 
-
-    // 2.2 Coordinator: 需要運算 (Bitonic Sort, Aggregation)，設為 true
+    km.generateSingleKeyPair(querist_id, false);
     km.generateSingleKeyPair(coord_id, true);
-
-    // 2.3 Clouds: 需要運算 (Inner Product, Distance)，設為 true
-    for (const auto& id : cloud_ids) {
-        km.generateSingleKeyPair(id, true);
+    km.generateArgMaxKeys(coord_id);
+    for (const auto& kv : data) {
+        km.generateSingleKeyPair(kv.first, true);
     }
 
-    // 生成 PRE Key (Coord -> Querist)
-    ReEncryptionKey rk_final = km.generateReKey(coord_id, querist_id); 
-    
-    // --------------------------------------------------------
-    // 3. 實體建構與數據載入
-    // --------------------------------------------------------
-    
-    // Querist
+    // --- 2. roles and data ---
     Querist querist(cc, km.getEntityKeys(querist_id));
-    
-    // Coordinator
     Coordinator coordinator(cc, params, km.getPublicKey(coord_id), coord_id);
-    coordinator.registerFinalReKey(querist_id, rk_final);
-    
-    // Data Clouds
+    coordinator.registerFinalReKey(querist_id, km.generateReKey(coord_id, querist_id));
+
     std::vector<DataCloud> clouds;
-    for (const auto& id : cloud_ids) {
+    for (const auto& kv : data) {
+        const std::string& id = kv.first;
         clouds.emplace_back(cc, params, km.getPublicKey(id), id);
-        
-        // 3.1. PRE Key Distribution
-        ReEncryptionKey rk_to_coord = km.generateReKey(id, coord_id);
-        clouds.back().registerReKey(coord_id, rk_to_coord);
-        
-        // 3.2. Data Owner 模擬
-        EncryptedRecord rec = {
-            EncryptVector(cc, clouds.back().getPublicKey(), dataset_x_mock),
-            EncryptVector(cc, clouds.back().getPublicKey(), dataset_y_mock)
-        };
-        Ciphertext<DCRTPoly> ct_norm = EncryptVector(cc, clouds.back().getPublicKey(), dataset_norm_mock);
-        
-        clouds.back().loadEncryptedData({rec}, {ct_norm}); 
+        clouds.back().registerReKey(coord_id, km.generateReKey(id, coord_id));
+
+        std::vector<EncryptedRecord> records;
+        std::vector<Ciphertext<DCRTPoly>> norms;
+        for (const auto& r : kv.second) {
+            std::vector<double> onehot(slots, 0.0);
+            onehot[r.label] = 1.0;
+            records.push_back({EncryptVector(cc, km.getPublicKey(id), Tile(r.x, slots)),
+                               EncryptVector(cc, km.getPublicKey(id), onehot)});
+            double norm = 0;
+            for (double v : r.x) {
+                norm += v * v;
+            }
+            norms.push_back(EncryptVector(cc, km.getPublicKey(id), std::vector<double>(slots, norm)));
+        }
+        clouds.back().loadEncryptedData(records, norms);
     }
 
-    // --------------------------------------------------------
-    // 4. 運行查詢流程 (Stage 1 - 4)
-    // --------------------------------------------------------
-    std::map<std::string, std::vector<EncryptedRecord>> all_candidates;
-
-    // Stage 1 & 2
-    std::cout << "\n--- Starting Query Execution (Stage 1 & 2) ---" << std::endl;
+    // --- 3. query ---
+    std::map<std::string, std::vector<EncryptedRecord>> candidates;
     for (auto& cloud : clouds) {
-        Ciphertext<DCRTPoly> ct_query = querist.encryptQuery(query_data, cloud.getPublicKey()); 
-        all_candidates[cloud.getCloudId()] = cloud.performLocalkNN(ct_query, coord_id);
+        auto ct_query = querist.encryptQuery(Tile(query, slots), cloud.getPublicKey());
+        candidates[cloud.getCloudId()] = cloud.performLocalkNN(ct_query, coord_id);
     }
-    
-    // Stage 3
-    std::cout << "\n--- Starting Global Aggregation (Stage 3) ---" << std::endl;
-    Ciphertext<DCRTPoly> ct_final = coordinator.aggregateAndVote(all_candidates, querist_id); 
-    
-    // Stage 4
-    std::cout << "\n--- Final Decryption (Stage 4) ---" << std::endl;
-    std::vector<double> final_result = querist.decryptResult(ct_final);
-    
-    std::cout << "CP-kNN System simulation finished." << std::endl;
+    auto ct_final = coordinator.aggregateAndVote(candidates, querist_id);
+    std::vector<double> result = querist.decryptResult(ct_final);
+
+    // --- 4. compare with plaintext k-NN ---
+    std::vector<std::pair<double, int>> scored;
+    for (const auto& kv : data) {
+        for (const auto& r : kv.second) {
+            scored.push_back({Score(r.x, query), r.label});
+        }
+    }
+    std::sort(scored.begin(), scored.end());
+    std::vector<int> votes(params.num_classes, 0);
+    for (int i = 0; i < params.k_nearest; ++i) {
+        votes[scored[i].second]++;
+    }
+    const int expected = std::max_element(votes.begin(), votes.end()) - votes.begin();
+
+    double max_dev = 0;
     std::cout << "Final Classification Vector: [ ";
-    for(auto v : final_result) std::cout << v << " ";
-    std::cout << "]" << std::endl;
+    for (int c = 0; c < params.num_classes; ++c) {
+        std::cout << result[c] << " ";
+        max_dev = std::max(max_dev, std::abs(result[c] - (c == expected ? 1.0 : 0.0)));
+    }
+    std::cout << "]  expected class " << expected << ", max deviation from one-hot " << max_dev << std::endl;
+    const bool ok = max_dev < 0.1;
+    std::cout << (ok ? "PASS" : "FAIL") << std::endl;
+    return ok ? 0 : 1;
 }
 
 int main() {
     try {
-        RunCPkNNSystem();
+        return RunCPkNNSystem();
     } catch (const std::exception& e) {
         std::cerr << "Runtime Error: " << e.what() << std::endl;
-        std::cerr << "--- Simulation Aborted ---" << std::endl;
+        return 1;
     }
-    return 0;
 }

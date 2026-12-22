@@ -1,160 +1,95 @@
-# Privacy-Preserving Multi-Cloud kNN using CKKS Homomorphic Encryption(CPkNN)
+# CP-kNN: privacy-preserving k-NN classification across multiple clouds (research prototype)
 
-![C++](https://img.shields.io/badge/C++-17-blue.svg) ![OpenFHE](https://img.shields.io/badge/OpenFHE-v1.x-green.svg) ![License](https://img.shields.io/badge/License-MIT-yellow.svg)
+CKKS homomorphic encryption + proxy re-encryption (PRE) with OpenFHE. This is a prototype for experiments, **not
+production code**. Read [Status](#status) before using any number from it.
 
-This repository implements a **Privacy-Preserving k-Nearest Neighbors (kNN) classification system** in a multi-cloud environment using **CKKS Homomorphic Encryption**. The system allows a client to query distributed encrypted datasets without revealing the query or the data to any single cloud entity.
+<p align="center"><img src="figures/system_arch.png" alt="CP-kNN roles and message flow" width="640"></p>
 
-Key technologies include **Secure Bitonic Sort** for global ranking and a **Parallel Tree ArgMax** for final class voting, optimized for limited hardware resources (RAM & Depth constraints).
+The repository has two independent implementations:
 
-## ✨ Key Features
+| Directory | Language | What it covers |
+|---|---|---|
+| [`simd_topk/`](simd_topk/) | Python (OpenFHE bindings) | **Current local filter** (SIMD Bitonic top-K) and the full flow for 2 clouds: encrypted distance, filter, PRE, coordinator sort, vote, ArgMax |
+| `src/`, `include/`, `exp/` | C++ | Protocol roles (KeyManager, DataCloud, Coordinator, Querist), PRE, encrypted score, Bitonic sort, one-hot ArgMax, earlier filter prototypes |
 
-* **Protocol**: Multi-Cloud Architecture (Querist, Coordinator, Data Clouds).
-* **Cryptosystem**: CKKS Scheme (via [OpenFHE](https://github.com/openfheorg/openfhe)).
-* **Algorithms**:
-    * **Secure Distance Computation**: Euclidean distance in encrypted domain.
-    * **Secure Comparison**: Polynomial approximation (Chebyshev) with `Tau=0.5`.
-    * **Global Sorting**: Encrypted Bitonic Sort Network.
-    * **Final Voting**: Parallel Tree ArgMax protocol.
-* **Optimization**: Tuned parameters (`RingDim=32768`, `Depth=38`, `Scale=45`) to balance precision and memory usage.
+## Status
 
-## 🧩 System Architecture
+| Component | `simd_topk/` | C++ `src/` |
+|---|---|---|
+| Encrypted distance | implemented | implemented |
+| Local filter | implemented: SIMD Bitonic top-K | **placeholder**: returns the first `K_out` records regardless of distance |
+| PRE (cloud → coordinator → querist) | implemented | implemented |
+| Coordinator sort, vote, ArgMax | implemented | implemented, small inputs only |
+| 128-bit parameters | **single-cloud distance + filter only** | no (`HEStd_NotSet`) |
 
-<p align="center">
-  <img src="figures/system_arch.png" alt="Multi-Cloud kNN Architecture" width="720">
-</p>
+Measured on UCI digits (1297 records, 64 features, 10 classes):
 
+| Experiment | Security | Result |
+|---|---|---|
+| One cloud, distance + filter, `K_out` = 8 | 128-bit | 5/5 queries correct |
+| One cloud, distance + filter, `K_out` = 16 | 128-bit | 1/1 query correct |
+| 2 clouds, full flow, queries 0–9 | **not 128-bit** | 10/10 labels equal plaintext k-NN |
+| 2 clouds, full flow, the 11 queries decided by one vote | **not 128-bit** | 11/11 labels equal plaintext k-NN |
+| C++ end to end, 2 clouds with 2 records each | **not 128-bit** | 6/6 labels equal plaintext k-NN |
 
+Timings, memory, communication and failed configurations are in [`simd_topk/README.md`](simd_topk/README.md).
 
-## 📂 Project Structure
+### Limitations
 
-```text
-CKKS-Bitonic-Sort/
-├── CMakeLists.txt           # CMake build configuration
-├── README.md                # Project documentation
-├── .gitignore               # Git ignore rules
-│
-├── include/                 # Header files
-│   ├── CloudEntities.h      # Cloud server logic (kNN, Sort, ArgMax)
-│   ├── KeyManager.h         # Key generation & distribution
-│   ├── FHE_Params.h         # Parameter definitions
-│   └── Querist.h            # Client-side logic
-│
-├── src/                     # Source code
-│   ├── main.cpp             # Main entry: Multi-Cloud System Demo
-│   ├── RealDataExp.cpp      # Experiment: Performance Baseline & Payload Measurement
-│   ├── CloudEntities.cpp    # Implementation of secure algorithms
-│   ├── KeyManager.cpp       # Key management implementation
-│   ├── Querist.cpp          # Client implementation
-│   └── data/                # Sample datasets (e.g., digits.txt)
-│
-├── scripts/                 # Python scripts for data plotting
-│   ├── plot_results.py
-│   └── ...
-│
-└── figures/                 # Experiment results & Logs
-    ├── Performance_Log.csv
-    └── ...
+- The 128-bit results cover 6 queries on one data set and one cloud. They do not establish a general accuracy.
+- The full multi-cloud flow has not been run with 128-bit parameters.
+- PRE uses OpenFHE's `INDCPA` mode, the only one it supports for CKKS. HRA security is not provided, and no noise
+  flooding is applied to decrypted results.
+- The programs hold all secret keys in one process so that results can be checked. Decrypted values are not fed back
+  into the computation.
+- This code does not reproduce the performance figures of the earlier manuscript.
+
+## Python: `simd_topk/`
+
+Linux or WSL. Used with Python 3.12 and `openfhe` 1.6.1 on Ubuntu 24.04.
+
+```bash
+python3 -m venv .venv && source .venv/bin/activate
+pip install openfhe numpy scikit-learn
+cd simd_topk
+python3 simd_topk.py plain --kout 8 16 32      # plaintext check, no encryption, about 1 min
 ```
----
 
-## 🛠️ Prerequisites
+See [`simd_topk/README.md`](simd_topk/README.md) for the encrypted runs.
 
-Before building the project, ensure you have the following installed:
+## C++
 
-- **C++ Compiler:** GCC/G++ 9.0 or later (**C++17 required**)
-- **CMake:** Version 3.16 or later
-- **OpenFHE Library:**
-  - This project depends on **OpenFHE**
-  - Please download and install **OpenFHE v1.x** locally,  
-    **or** place the `openfhe-source` folder in the repository root and update `CMakeLists.txt` accordingly.
+Tested with OpenFHE 1.4.2 on Ubuntu 24.04.
 
----
+```bash
+git clone --branch v1.4.2 https://github.com/openfheorg/openfhe-development.git
+cmake -S openfhe-development -B openfhe-development/build -DBUILD_EXAMPLES=OFF -DBUILD_UNITTESTS=OFF -DBUILD_BENCHMARKS=OFF
+cmake --build openfhe-development/build -j
+sudo cmake --install openfhe-development/build
+bash scripts/build.sh            # or: bash scripts/build.sh <OpenFHE install prefix>
+```
 
-## 🚀 Build & Installation
+| Script | What it runs | Parameters (ring / scale / depth) |
+|---|---|---|
+| `scripts/run_checks.sh` | 100 re-encryption round trips, score error, unit costs | 16384 / 50 / 21 |
+| `scripts/run_e2e_small.sh` | smallest end-to-end run on digits, 6 queries | 32768 / 45 / 52 |
+| `scripts/run_filter.sh` | earlier pivot-based filter prototype, n=16 and 32 | 16384 / 50 / 55 |
+| `scripts/run_sim.sh` | **plaintext** filter simulation on digits, MNIST, Covertype | – |
 
-### 1) Clone the repository
+`build/cpknn_demo` runs one query on four hand-written records and checks the result against plaintext k-NN
+(about 1 min, 6 GB RAM; exit code 1 on mismatch). Script output goes to `build/out/`; reference outputs are in `results/`.
 
-~~~bash
-git clone https://github.com/YourUsername/CPkNN.git
-cd CPkNN
-~~~
+| Quantity (16 threads, 31 GB RAM) | Value |
+|---|---|
+| Re-encryption round trip, 100 trials (ring 16384, depth 21) | 0 failures, max error 8.6e-12 |
+| Score error, 100 pairs | mean about 3e-11, max about 1e-10 (varies between runs) |
+| End to end, per query (small run above) | about 39 s (33 s in the coordinator) |
+| Pivot-based filter prototype, n=16 / n=32 | 2/2 and **1/2** queries correct |
 
-### 2) Create a build directory
+Notes:
 
-~~~bash
-mkdir -p build
-cd build
-~~~
-
-### 3) Compile the project
-
-~~~bash
-cmake ..
-make
-~~~
-
-> Tip (modern CMake one-liner):
->
-> ~~~bash
-> cmake -S . -B build && cmake --build build -j
-> ~~~
-
----
-
-## 🏃 Usage
-
-### 1) Run the Multi-Cloud kNN System
-
-This executable demonstrates the full workflow:
-
-**Key Gen → Encrypted Query → Cloud Processing → Bitonic Sort → ArgMax → Decryption**
-
-~~~bash
-./cp_knn_exec
-~~~
-
-**Expected Output:**  
-It will print the status of each stage and finally output the decrypted classification result.
-
----
-
-### 2) Run Real Data Experiments
-
-This executable measures key sizes, payload overhead, and verifies numerical precision using the **Digits dataset**.
-
-~~~bash
-./real_data_exp
-~~~
-
-**Features:**
-- Checks correctness (consistency rate vs plaintext)
-- Measures serialized sizes of keys and ciphertexts (MB/GB)
-- Logs performance metrics to `figures/Performance_Log.csv`
-
----
-
-## ⚙️ Configuration
-
-The cryptographic parameters are **hardcoded** in `src/main.cpp` and `src/RealDataExp.cpp` to ensure stability on standard hardware (**32GB RAM**).
-
-**Current Stable Settings:**
-- **Ring Dimension:** 32,768
-- **Multiplicative Depth:** 38
-- **Scaling Mod Size:** 45 bits
-- **Comparison Param (Tau):** 0.5
-- **Iterations:** 2
-
-To adjust these parameters, modify the `FHEParams` struct in the source files.
-
----
-
-## 📊 Results
-
-Generated logs and performance comparisons can be found in the `figures/` directory.  
-Use the scripts in `scripts/` to visualize the data:
-
-~~~bash
-python3 scripts/plot_results.py
-~~~
-
-
+- Key switching must be `HYBRID`: with `BV`, CKKS proxy re-encryption fails to decrypt. Do not pass the destination
+  public key to `ReEncrypt`.
+- The caller must set a public score range (`FHEParams::score_lo`, `score_hi`). Scores outside it give wrong results
+  without an error.
+- Records and queries are repeated with period 1024 over the slots (see `Tile` in `src/main.cpp`).

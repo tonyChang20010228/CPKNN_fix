@@ -1,0 +1,5 @@
+query,N,Kout,layers,ring,secure,onehot,prec,clean,correct,labels_ok,first_wrong_layer,err_input,err_dist,err_label,min_gap,enc_seconds,dist_seconds,filter_seconds,boots,rss_gb
+0,2048,8,35,8192,False,True,18,True,True,True,0,1.21e-13,1.36e-11,1.80e-11,2.68e-08,2.4,0.6,442.6,300,2.16
+1,2048,8,35,8192,False,True,18,True,True,True,0,1.18e-13,1.54e-11,1.97e-11,2.68e-08,1.2,0.5,433.2,300,2.18
+2,2048,8,35,8192,False,True,18,True,True,True,0,1.34e-13,1.41e-11,1.76e-11,2.68e-08,1.2,0.5,418.0,300,2.19
+2,2048,8,35,131072,True,True,17,True,True,True,14,6.19e-13,2.92e-08,1.00e+00,2.68e-08,24.1,11.3,18567.9,300,32.17

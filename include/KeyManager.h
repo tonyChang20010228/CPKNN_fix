@@ -38,6 +38,9 @@ public:
     
     // 生成 FHE 輔助金鑰 (Relinearization Key 和 Rotation Keys)
     void generateFHEAuxKeys(const std::string& source_id, const std::vector<int>& rot_list);
+
+    // Rotation keys the one-hot ArgMax needs (1..C-1 and -C); call for the coordinator.
+    void generateArgMaxKeys(const std::string& id);
     
     // 獲取特定實體的金鑰組 (用於傳遞公鑰給其他實體，並在 KM 內部獲取 sk)
     EntityKeys getEntityKeys(const std::string& id) const {
@@ -49,4 +52,4 @@ public:
     }
     // ★★★ 請將它貼上(Paste) 到 public 區域這裡 ★★★
     EntityKeys generateSingleKeyPair(const std::string& id, bool genAuxKeys = true);
-};
+};
