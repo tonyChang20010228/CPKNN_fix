@@ -26,7 +26,7 @@ Encrypted runs on UCI digits (1297 records, 64 features, 10 classes):
 
 | Experiment | Security | Result |
 |---|---|---|
-| One cloud, distance + filter, `K_out` = 8 | 128-bit | 5/5 queries correct |
+| One cloud, distance + filter, `K_out` = 8 | 128-bit | 10/10 queries correct |
 | One cloud, distance + filter, `K_out` = 16 | 128-bit | 1/1 query correct |
 | One cloud, distance + filter, `K_out` = 32 | 128-bit | 1/1 query correct |
 | 2 clouds, full flow, query 0 | 128-bit | 1/1 label equals plaintext k-NN |
@@ -49,7 +49,7 @@ Timings, memory, communication and failed configurations are in [`simd_topk/READ
 
 ### Limitations
 
-- The 128-bit results cover 9 query runs: 7 single-cloud runs on digits (5 different queries), 1 single-cloud run on
+- The 128-bit results cover 14 query runs: 12 single-cloud runs on digits (10 different queries), 1 single-cloud run on
   Letter, and 1 full 2-cloud run on digits, whose vote was unanimous. They do not establish a general accuracy.
 - The full flow on Letter has not been run with 128-bit parameters. ISOLET has not been run encrypted at all.
 - All parties run one after another on one machine; transfers are files or memory, without network delay.

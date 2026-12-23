@@ -35,7 +35,7 @@ The options below are the ones behind the main results. They are **not** the pro
 ```bash
 # not 128-bit secure (ring 2^13), about 6 min and 2.2 GB per query
 python3 enc_dist.py run --queries 0 --kout 8 --clean --onehot --fill random
-# 128-bit (ring 2^17), about 2 h 11 min and 32 GB per query
+# 128-bit (ring 2^17), about 2 h 14 min and 32 GB per query
 python3 enc_dist.py run --secure --prec 17 --queries 0 --kout 8 --clean --onehot --fill random
 # not 128-bit secure, 2 clouds, about 15 min and 6 GB for one query
 python3 multicloud.py run --clouds 2 --k 5 --queries 0 --clean --fill random --check
@@ -71,15 +71,16 @@ queries. "Correct" means the selected set equals the exact top-`K_out`.
 
 | `K_out` | Security | Queries | Correct | Filter time per query | Bootstraps | Peak RAM |
 |---|---|---|---|---|---|---|
-| 8 | **128-bit** | 0–4 | 5/5 | 7861.6 s (query 4 only) | 300 | 32.16 GB |
+| 8 | **128-bit** | 0–9 | 10/10 | mean 7993.8 s (queries 4–9) | 300 | 32.16 GB |
 | 16 | **128-bit** | 0 | 1/1 | 9499.5 s | 357 | 32.17 GB |
 | 32 | **128-bit** | 0 | 1/1 | 11007.6 s | 406 | 32.17 GB |
 | 8 | not 128-bit | 0–9 | 10/10 | mean 372.3 s | 300 | 2.19 GB |
 | 16 | not 128-bit | 0–2 | 3/3 | 436.9–442.9 s | 357 | 2.19 GB |
 | 32 | not 128-bit | 0–2 | 3/3 | 493.2–497.5 s | 406 | 2.19 GB |
 
-At 128-bit, the final distance error is 2.65e-9 to 4.33e-9; the smallest key gap is 2.68e-8. For `K_out` = 8 only the time
-of query 4 is usable: queries 1, 2 and 3 were paused during the run, and query 0 slowed down for an unknown reason.
+At 128-bit, the final distance error is 2.65e-9 to 4.33e-9; the smallest key gap is 2.68e-8. For `K_out` = 8 only the
+times of queries 4–9 are usable (7861.6–8162.8 s): queries 1, 2 and 3 were paused during the run, and query 0 slowed
+down for an unknown reason.
 
 ### Two clouds: full flow (not 128-bit secure, ring 2^13, `K_out` = 8, k = 5)
 
