@@ -1,0 +1,2 @@
+data,query,clouds,k,Kout,cloud_N,ring,secure,prec,fill,cloud_ok,cloud_first_wrong,global_topk_ok,pred,exact_knn,truth,vote_ok,onehot_err,cloud_filter_s,cloud_boots,cloud_pre_s,coord_sort_s,coord_vote_s,coord_pre_s,coord_boots,coord_total_s,rss_gb
+letter,0,5,5,8,4096,8192,False,18,random,True,0,True,20,20,20,True,3.00e-15,844.6;827.8;842.3;833.9;830.4,406;406;406;406;406,0.07;0.07;0.08;0.06;0.07,446.7,55.7,0.0,241,502.9,9.28

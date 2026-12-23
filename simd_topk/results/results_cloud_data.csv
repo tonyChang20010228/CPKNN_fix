@@ -1,0 +1,5 @@
+data,query,cloud,clouds,records,N,C,NF,Kout,layers,ring,secure,prec,clean,fill,correct,labels_ok,first_wrong_layer,err_input,err_dist,err_label,min_gap,enc_s,dist_s,filter_s,boots,rss_gb,threads
+letter,0,0,5,3200,4096,26,16,8,39,8192,False,18,True,random,True,True,0,1.40e-13,2.53e-11,3.44e-11,1.53e-08,1.4,1.3,1713.5,406,2.16,5
+letter,1,0,5,3200,4096,26,16,8,39,8192,False,18,True,random,True,True,0,1.15e-13,2.36e-11,2.87e-11,1.53e-08,1.6,1.2,1714.1,406,2.16,5
+letter,2,0,5,3200,4096,26,16,8,39,8192,False,18,True,random,True,True,0,1.27e-13,2.39e-11,3.26e-11,1.53e-08,1.5,1.0,1726.0,406,2.15,5
+letter,0,0,5,3200,4096,26,16,8,39,131072,True,17,True,random,True,True,0,5.16e-13,2.69e-09,3.43e-09,1.53e-08,7.3,2.4,11296.1,406,32.23,default

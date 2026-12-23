@@ -9,7 +9,7 @@ The repository has two independent implementations:
 
 | Directory | Language | What it covers |
 |---|---|---|
-| [`simd_topk/`](simd_topk/) | Python (OpenFHE bindings) | **Current local filter** (SIMD Bitonic top-K) and the full flow for 2 clouds: encrypted distance, filter, PRE, coordinator sort, vote, ArgMax |
+| [`simd_topk/`](simd_topk/) | Python (OpenFHE bindings) | **Current local filter** (SIMD Bitonic top-K) and the full flow for several clouds: encrypted distance, filter, PRE, coordinator sort, vote, ArgMax |
 | `src/`, `include/`, `exp/` | C++ | Protocol roles (KeyManager, DataCloud, Coordinator, Querist), PRE, encrypted score, Bitonic sort, one-hot ArgMax, earlier filter prototypes |
 
 ## Status
@@ -20,29 +20,44 @@ The repository has two independent implementations:
 | Local filter | implemented: SIMD Bitonic top-K | **placeholder**: returns the first `K_out` records regardless of distance |
 | PRE (cloud → coordinator → querist) | implemented | implemented |
 | Coordinator sort, vote, ArgMax | implemented | implemented, small inputs only |
-| 128-bit parameters | **single-cloud distance + filter only** | no (`HEStd_NotSet`) |
+| 128-bit parameters | single-cloud distance + filter; full 2-cloud flow for **one query** | no (`HEStd_NotSet`) |
 
-Measured on UCI digits (1297 records, 64 features, 10 classes):
+Encrypted runs on UCI digits (1297 records, 64 features, 10 classes):
 
 | Experiment | Security | Result |
 |---|---|---|
 | One cloud, distance + filter, `K_out` = 8 | 128-bit | 5/5 queries correct |
 | One cloud, distance + filter, `K_out` = 16 | 128-bit | 1/1 query correct |
 | One cloud, distance + filter, `K_out` = 32 | 128-bit | 1/1 query correct |
+| 2 clouds, full flow, query 0 | 128-bit | 1/1 label equals plaintext k-NN |
 | 2 clouds, full flow, queries 0–9 | **not 128-bit** | 10/10 labels equal plaintext k-NN |
 | 2 clouds, full flow, the 11 queries decided by one vote | **not 128-bit** | 11/11 labels equal plaintext k-NN |
+| 2 clouds, full flow, 13 queries with a first-place tie for some k, each voted with k = 2–8 | **not 128-bit** | 91/91 labels equal plaintext k-NN, 24 of them exact ties |
 | C++ end to end, 2 clouds with 2 records each | **not 128-bit** | 6/6 labels equal plaintext k-NN |
+
+Encrypted runs on UCI Letter Recognition (16000 records, 16 features, 26 classes, split over 5 clouds):
+
+| Experiment | Security | Result |
+|---|---|---|
+| One of the 5 clouds, distance + filter, `K_out` = 8, query 0 | 128-bit | 1/1 query correct |
+| One of the 5 clouds, distance + filter, `K_out` = 8, queries 0–2 | **not 128-bit** | 3/3 queries correct |
+| 5 clouds, full flow, query 0 | **not 128-bit** | 1/1 label equals plaintext k-NN |
+
+ISOLET (6238 records, 617 features) has only been simulated in **plaintext**; see [`simd_topk/README.md`](simd_topk/README.md).
 
 Timings, memory, communication and failed configurations are in [`simd_topk/README.md`](simd_topk/README.md).
 
 ### Limitations
 
-- The 128-bit results cover 7 query runs (5 different queries) on one data set and one cloud. They do not establish a general accuracy.
-- The full multi-cloud flow has not been run with 128-bit parameters.
+- The 128-bit results cover 9 query runs: 7 single-cloud runs on digits (5 different queries), 1 single-cloud run on
+  Letter, and 1 full 2-cloud run on digits, whose vote was unanimous. They do not establish a general accuracy.
+- The full flow on Letter has not been run with 128-bit parameters. ISOLET has not been run encrypted at all.
+- All parties run one after another on one machine; transfers are files or memory, without network delay.
 - PRE uses OpenFHE's `INDCPA` mode, the only one it supports for CKKS. HRA security is not provided, and no noise
   flooding is applied to decrypted results.
-- The programs hold all secret keys in one process so that results can be checked. Decrypted values are not fed back
-  into the computation.
+- Secret keys are available to the programs so that results can be checked: in one process, or for
+  `multicloud_split.py` as files in its `--dir`, from which each party also derives its own evaluation keys. Decrypted
+  values are not fed back into the computation.
 - This code does not reproduce the performance figures of the earlier manuscript.
 
 ## Python: `simd_topk/`

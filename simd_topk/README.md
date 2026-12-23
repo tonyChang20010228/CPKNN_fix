@@ -11,9 +11,9 @@ The result is the first `K_out` slots, in no guaranteed order. With r = log2 `K_
 layers is r(r+1)/2 + (m−r) + (m−r−1)·r, i.e. 35 / 41 / 46 for `N` = 2048 and `K_out` = 8 / 16 / 32.
 
 - **Ties:** the sorted key is distance × N + index, so all keys differ.
-- **Comparator:** f3(x) = (35x − 35x³ + 21x⁵ − 5x⁷)/16 composed 28 times. This number is chosen for digits and
-  `N` = 2048; recompute it from the smallest key gap for other data.
-- **Labels:** 10 one-hot ciphertexts moved with the same swap bit as the distances.
+- **Comparator:** f3(x) = (35x − 35x³ + 21x⁵ − 5x⁷)/16 composed 28 times. This number was chosen for digits and
+  `N` = 2048 and is also used for Letter; recompute it from the smallest key gap for other data.
+- **Labels:** one one-hot ciphertext per class (10 for digits, 26 for Letter), moved with the same swap bit as the distances.
 
 ## Programs
 
@@ -22,6 +22,8 @@ layers is r(r+1)/2 + (m−r) + (m−r−1)·r, i.e. 35 / 41 / 46 for `N` = 2048 
 | `simd_topk.py` | filter; modes `plain`, `probe` (one layer), `run` |
 | `enc_dist.py` | encrypted distance + filter |
 | `multicloud.py` | full flow: clouds, PRE, coordinator sort, vote, ArgMax, PRE to the querist |
+| `multicloud_split.py` | same circuit, one process per party, ciphertexts exchanged as files; needed for 128-bit with 32 GB RAM; can resume |
+| `multicloud_data.py` | `multicloud.py` for Letter, ISOLET and digits; `--only-cloud m` runs the filter of one cloud |
 | `count_ops.py`, `ct_size.py` | operation counts, ciphertext and key sizes |
 | `boot_prec.py`, `boot_fill.py` | bootstrapping precision; effect of the filler in unused slots |
 | `pick_close_votes.py` | lists the test queries with a small vote margin |
@@ -37,6 +39,19 @@ python3 enc_dist.py run --queries 0 --kout 8 --clean --onehot --fill random
 python3 enc_dist.py run --secure --prec 17 --queries 0 --kout 8 --clean --onehot --fill random
 # not 128-bit secure, 2 clouds, about 15 min and 6 GB for one query
 python3 multicloud.py run --clouds 2 --k 5 --queries 0 --clean --fill random --check
+# 128-bit, 2 clouds, one process per party, about 4 h 40 min and 32 GB for one query.
+# --dir receives the secret keys and about 10 GB of ciphertexts; use a private local directory
+python3 multicloud_split.py run --secure --prec 17 --clouds 2 --k 5 --kout 8 --queries 0 --clean --fill random --dir ~/cpknn_split
+# not 128-bit secure, Letter, 5 clouds, about 1 h 20 min and 9.3 GB for one query (--data letter is the default)
+python3 multicloud_data.py run --clouds 5 --k 5 --kout 8 --queries 0 --clean --fill random --check
+```
+
+Letter needs the UCI file (CC BY 4.0) at `data/letter/raw/letter-recognition.data` in the repository root:
+
+```bash
+mkdir -p ../data/letter/raw
+curl -L -o ../data/letter/letter.zip https://archive.ics.uci.edu/static/public/59/letter+recognition.zip
+unzip ../data/letter/letter.zip -d ../data/letter/raw
 ```
 
 | Option | Effect |
@@ -74,8 +89,63 @@ of query 4 is usable: queries 1, 2 and 3 were paused during the run, and query 0
 | the 11 queries with a one-vote margin | 11/11 | mean 360.5 s | mean 133.7 s | 5.99 GB |
 
 The second group was selected on purpose, so it says nothing about overall accuracy: plaintext k-NN itself misclassifies
-5 of these 11. A tie for first place does not occur in the 500 queries and is untested under encryption.
+5 of these 11. With k = 5 a tie for first place does not occur in the 500 queries; ties for other k are tested below.
 `results_multicloud.csv` has three rows for query 0; two of them come from the operation-count and size measurements.
+
+### Two clouds: full flow, 128-bit, query 0 (`multicloud_split.py`, `K_out` = 8, k = 5)
+
+| Stage | Time | Bootstraps | Result |
+|---|---|---|---|
+| Querist: encrypt and write 128 ciphertexts | 32.3 s | 0 | – |
+| Cloud 0: filter (649 records, 31 layers) | 7140.4 s | 269 | top 8 correct |
+| Cloud 1: filter (648 records, 31 layers) | 6926.1 s | 269 | top 8 correct |
+| Mask + PRE, per cloud | 0.49 s | 0 | – |
+| Coordinator: sort 16 candidates (10 layers) | 2241.4 s | 88 | order correct |
+| Coordinator: vote + ArgMax | 261.7 s | 10 | label equals plaintext k-NN |
+
+Peak RAM of one process: 32.19 GB. The distance error is at most 3.06e-9 in the clouds and 2.59e-9 in the coordinator;
+the smallest key gap is 2.68e-8. This is one query with a unanimous vote (5:0), so it shows feasibility, not accuracy.
+The parties ran one after another on the same machine.
+
+### First-place ties and other k (not 128-bit secure, ring 2^13, 2 clouds, `K_out` = 8)
+
+The 13 test queries that have a first-place tie for at least one k in 2–8, each voted with k = 2, …, 8:
+
+- 91/91 labels equal plaintext k-NN. 24 of the 91 votes are exact ties, and all of them go to the lowest class as intended.
+- Filter and sort run once per query and are shared by the seven k, so there are 26 filter runs and 13 sorts.
+- The queries were selected on purpose, so this is not an accuracy.
+- Do not use the times of these rows in `results_multicloud_split.csv`: three runs shared the CPU, and ciphertexts read
+  from files were still about 4 times slower to compute on (fixed since, see `Party.load`). The rows with ring 2048 are smoke tests.
+
+### Letter Recognition (16000 records, 16 features, 26 classes)
+
+First 16000 records as database, last 4000 as queries, no quantisation. 5 clouds with 3200 records each (`N` = 4096, 39
+layers), `K_out` = 8. Smallest key gap: 1.53e-8.
+
+| Run | Security | Queries | Correct | Filter time | Bootstraps | Distance error | Peak RAM |
+|---|---|---|---|---|---|---|---|
+| cloud 0, filter only | **128-bit** | 0 | 1/1 | 11296.1 s | 406 | 2.69e-9 | 32.23 GB |
+| cloud 0, filter only | not 128-bit | 0–2 | 3/3 | 1713.5–1726.0 s (three at once, 5 threads each) | 406 | at most 2.53e-11 | 2.16 GB |
+| 5 clouds, full flow, k = 5 | not 128-bit | 0 | 1/1 | 827.8–844.6 s per cloud | 406 per cloud | – | 9.28 GB |
+
+In the full flow the coordinator took 502.9 s and 241 bootstraps, and the vote was 4:1.
+
+### Plaintext simulation on Letter and ISOLET
+
+**Nothing in this table is encrypted.** `exp/sim_newdata.cpp` (Windows only) runs the same layers, keys and 28-fold f3
+comparator with Gaussian noise of σ = 4e-10, an estimate of the 128-bit bootstrapping error. 2 clouds, `K_out` = 8, all
+test queries; the agreement is the same for k = 1, 3, 5 and 7.
+
+| Data | Features | Accuracy of exact k-NN, k = 5 | Label equals exact k-NN |
+|---|---|---|---|
+| Letter | 16 | 94.47% | 4000/4000 |
+| ISOLET, rounded to 0–3 | 617 | 90.57% | 1559/1559 |
+| ISOLET, PCA, rounded to 0–15 | 64 | 88.77% | 1559/1559 |
+
+With larger noise the labels still agree but the selected sets do not always: for Letter 7601 of 8000 cloud results are
+exact at σ = 1.4e-9 and 1222 of 8000 at σ = 3e-9. PCA is fitted on the whole database, which would need its own privacy
+argument. The noise model ignores the error of the encrypted distance and any common shift from bootstrapping.
+The full output, with more settings, is in [`../results/sim_newdata.txt`](../results/sim_newdata.txt).
 
 ### Configurations that failed
 
@@ -95,4 +165,6 @@ These rows are in `results.csv`, `results_v2.csv` and `results_encdist.csv`.
 | Coordinator → querist (1 ciphertext) | 0.79 MB | 12.6 MB |
 | Total | 646 MB | 10.3 GB |
 
-The 128-bit column multiplies ciphertext sizes measured at 128-bit by the counts and levels observed at ring 2^13.
+The 128-bit column multiplies ciphertext sizes measured at 128-bit by the counts and levels observed at ring 2^13. The
+later 128-bit run of `multicloud_split.py` wrote the same amounts: 9933.1 MB of query ciphertexts for both clouds, 184.6 MB
+per cloud and 12.6 MB for the result.
