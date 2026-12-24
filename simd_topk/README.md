@@ -12,8 +12,8 @@ layers is r(r+1)/2 + (m−r) + (m−r−1)·r, i.e. 35 / 41 / 46 for `N` = 2048 
 
 - **Ties:** the sorted key is distance × N + index, so all keys differ.
 - **Comparator:** f3(x) = (35x − 35x³ + 21x⁵ − 5x⁷)/16 composed 28 times. This number was chosen for digits and
-  `N` = 2048 and is also used for Letter; recompute it from the smallest key gap for other data.
-- **Labels:** one one-hot ciphertext per class (10 for digits, 26 for Letter), moved with the same swap bit as the distances.
+  `N` = 2048 and is also used for Letter and ISOLET; recompute it from the smallest key gap for other data.
+- **Labels:** one one-hot ciphertext per class (10 for digits, 26 for Letter and ISOLET), moved with the same swap bit as the distances.
 
 ## Programs
 
@@ -52,6 +52,15 @@ Letter needs the UCI file (CC BY 4.0) at `data/letter/raw/letter-recognition.dat
 mkdir -p ../data/letter/raw
 curl -L -o ../data/letter/letter.zip https://archive.ics.uci.edu/static/public/59/letter+recognition.zip
 unzip ../data/letter/letter.zip -d ../data/letter/raw
+```
+
+ISOLET (`--data isolet`, CC BY 4.0) needs `isolet1+2+3+4.data` and `isolet5.data` in `data/isolet/raw/`:
+
+```bash
+mkdir -p ../data/isolet/raw
+curl -L -o ../data/isolet/isolet.zip https://archive.ics.uci.edu/static/public/54/isolet.zip
+unzip ../data/isolet/isolet.zip -d ../data/isolet/raw
+gzip -d ../data/isolet/raw/*.Z
 ```
 
 | Option | Effect |
@@ -130,6 +139,20 @@ layers), `K_out` = 8. Smallest key gap: 1.53e-8.
 | 5 clouds, full flow, k = 5 | not 128-bit | 0 | 1/1 | 827.8–844.6 s per cloud | 406 per cloud | – | 9.28 GB |
 
 In the full flow the coordinator took 502.9 s and 241 bootstraps, and the vote was 4:1.
+
+### ISOLET (6238 records, 617 features, 26 classes)
+
+Official split: 6238 records as database, 1559 as queries, all features rounded to 0–3. 2 clouds with 3119 records each
+(`N` = 4096, 39 layers), `K_out` = 8. Smallest key gap: 1.98e-8. Only the distance and filter of cloud 0 were run: no PRE,
+coordinator or vote.
+
+| Run | Security | Queries | Correct | Filter time | Bootstraps | Distance error | Peak RAM |
+|---|---|---|---|---|---|---|---|
+| cloud 0, filter only | **128-bit** | 0 | 1/1 | not usable, see below | 406 | 3.06e-9 | 32.19 GB |
+| cloud 0, filter only | not 128-bit | 0–2 | 3/3 | 1419.3–1458.0 s (three at once, 5 threads each) | 406 | at most 2.68e-11 | 2.21 GB |
+
+The 128-bit run recorded 18087.2 s for the filter, but it was paused by hand for about 5936 s in between, so do not use
+that time. Encrypting the records and the query took 241.9 s and the distance 104.5 s, both before the pause.
 
 ### Plaintext simulation on Letter and ISOLET
 

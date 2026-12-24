@@ -43,15 +43,22 @@ Encrypted runs on UCI Letter Recognition (16000 records, 16 features, 26 classes
 | One of the 5 clouds, distance + filter, `K_out` = 8, queries 0–2 | **not 128-bit** | 3/3 queries correct |
 | 5 clouds, full flow, query 0 | **not 128-bit** | 1/1 label equals plaintext k-NN |
 
-ISOLET (6238 records, 617 features) has only been simulated in **plaintext**; see [`simd_topk/README.md`](simd_topk/README.md).
+Encrypted runs on UCI ISOLET (6238 records, 617 features rounded to 0–3, 26 classes, split over 2 clouds):
+
+| Experiment | Security | Result |
+|---|---|---|
+| One of the 2 clouds, distance + filter, `K_out` = 8, query 0 | 128-bit | 1/1 query correct |
+| One of the 2 clouds, distance + filter, `K_out` = 8, queries 0–2 | **not 128-bit** | 3/3 queries correct |
 
 Timings, memory, communication and failed configurations are in [`simd_topk/README.md`](simd_topk/README.md).
 
 ### Limitations
 
-- The 128-bit results cover 14 query runs: 12 single-cloud runs on digits (10 different queries), 1 single-cloud run on
-  Letter, and 1 full 2-cloud run on digits, whose vote was unanimous. They do not establish a general accuracy.
-- The full flow on Letter has not been run with 128-bit parameters. ISOLET has not been run encrypted at all.
+- The 128-bit results cover 15 query runs: 12 single-cloud runs on digits (10 different queries), 1 single-cloud run
+  each on Letter and ISOLET, and 1 full 2-cloud run on digits, whose vote was unanimous. They do not establish a general
+  accuracy.
+- The full flow on Letter has not been run with 128-bit parameters. The full flow on ISOLET has not been
+  run encrypted at all, only the filter of one cloud.
 - All parties run one after another on one machine; transfers are files or memory, without network delay.
 - PRE uses OpenFHE's `INDCPA` mode, the only one it supports for CKKS. HRA security is not provided, and no noise
   flooding is applied to decrypted results.
