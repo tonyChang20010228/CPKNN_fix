@@ -33,8 +33,10 @@ link_libraries(${OpenFHE_SHARED_LIBRARIES})
 
 set(CORE_SOURCES src/CloudEntities.cpp src/KeyManager.cpp src/Querist.cpp)
 
-# Demo of the message flow (its local filter is a placeholder, see README).
+# Smallest end-to-end run of the protocol with the SIMD Bitonic top-K filter.
 add_executable(cpknn_demo src/main.cpp ${CORE_SOURCES})
+# The same protocol on a real data set (input: exp/export_simd_case.py).
+add_executable(simd_e2e exp/simd_e2e.cpp ${CORE_SOURCES})
 # Measurements: PRE, distance error, unit costs, corrected sort / argmax, small end-to-end runs.
 add_executable(repro exp/repro_ch7.cpp ${CORE_SOURCES})
 # Encrypted pivot-based ObliviousFilter prototype.

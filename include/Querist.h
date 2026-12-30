@@ -21,6 +21,11 @@ public:
         const std::vector<double>& query_vector, 
         const PublicKey<DCRTPoly>& dest_pk);
 
+    // Query for DataCloud::performSimdFilter: all integer features in one ciphertext (one per simd_slots features),
+    // laid out as described at simdtopk::QueryLevels.
+    CiphertextVector encryptSimdQuery(const std::vector<int>& query, const PublicKey<DCRTPoly>& dest_pk,
+                                      const FHEParams& params);
+
     // 解密最終結果 (使用 Querist 的 sk) (Chapter 5.4.3)
     std::vector<double> decryptResult(const Ciphertext<DCRTPoly>& ct_result);
     

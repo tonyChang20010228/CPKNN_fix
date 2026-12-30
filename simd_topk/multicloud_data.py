@@ -72,6 +72,11 @@ def full_sort(n,N):
         s*=2
     return L
 
+def pads(m):
+    """m DISTINCT values in [0.91,0.95] for empty coordinator slots, above every key (<0.9). Before 2026-12-24 all were 0.95: pairs of
+    empty slots then gave the comparator the input 0 (see README.md)."""
+    return np.linspace(0.91,0.95,m)
+
 def vote_it(k):
     """f3 compositions for the vote comparator: inputs are +-(0.5..k+0.5)/(k+1); smallest t with 1-f3^t(min) < 1e-12"""
     x,t=0.5/(k+1),0
@@ -103,7 +108,7 @@ def cmd_plain(a):
                 for l in T.schedule(n,K):D,Yt=layer_all(D,Yt,l,f)
                 cand.append(D[:,:K]);lab.append(Yt[:,:,:K])
                 nc_ok+=(np.sort(np.rint(D[:,:K]*S).astype(np.int64),1)==np.sort(key,1)[:,:K]).all(1).sum()
-            D=np.full((len(Q),nc),0.95);D[:,:a.clouds*K]=np.concatenate(cand,1)                    # empty slots: above every key
+            D=np.tile(np.r_[np.zeros(a.clouds*K),pads(nc-a.clouds*K)],(len(Q),1));D[:,:a.clouds*K]=np.concatenate(cand,1)
             Yt=np.zeros((C,len(Q),nc));Yt[:,:,:a.clouds*K]=np.concatenate(lab,2)
             for l in full_sort(nc,nc):D,Yt=layer_all(D,Yt,l,f)
             got=np.rint(D[:,:a.k]*S).astype(np.int64);o=np.argsort(exact_keys,1)[:,:a.k];true=np.take_along_axis(exact_keys,o,1)
@@ -195,7 +200,7 @@ def cmd_run(a):
         for m,(out,_) in enumerate(cand):
             for j,v in enumerate(out):
                 v=v if m==0 else cc.EvalRotate(v,-K*m);V[j]=v if V[j] is None else cc.EvalAdd(V[j],v)
-        pad=np.r_[np.zeros(M*K),np.full(nc-M*K,0.95),np.zeros(n-nc)]                  # empty candidate slots: above every key
+        pad=np.r_[np.zeros(M*K),pads(nc-M*K),np.zeros(n-nc)]                  # empty candidate slots: above every key
         eD=cc.EvalAdd(V[0],o.pt(pad)) if nc>M*K else V[0];eY=V[1:]
         t=time.time()
         for l in cs:eD,eY=o.layer(eD,eY,l)
@@ -204,6 +209,7 @@ def cmd_run(a):
         okk=np.array_equal(np.sort(got),true)
         t=time.time();mk=o.pt(np.r_[np.ones(a.k),np.zeros(n-a.k)]);e0=o.pt(np.r_[1.,np.zeros(n-1)]);votes=None
         for cl,v in enumerate(eY):
+            if o.rem(v)<3:v=o.boot(v)                             # two masks follow; with 2 levels left the votes would have none
             v=cc.EvalMult(v,mk);s_=1
             while s_<nc:v=cc.EvalAdd(v,cc.EvalRotate(v,s_));s_*=2
             v=cc.EvalMult(v,e0);v=v if cl==0 else cc.EvalRotate(v,-cl);votes=v if votes is None else cc.EvalAdd(votes,v)

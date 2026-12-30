@@ -42,6 +42,15 @@ public:
     // Rotation keys the one-hot ArgMax needs (1..C-1 and -C); call for the coordinator.
     void generateArgMaxKeys(const std::string& id);
     
+    // SIMD Bitonic top-K (FHEParams::simd_slots > 0): exactly the evaluation keys the role needs, for the key pair
+    // of generateSingleKeyPair(id, false), which is created here if it does not exist yet.
+    void generateSimdCloudKeys(const std::string& id);
+    void generateSimdCoordinatorKeys(const std::string& id, uint32_t num_clouds);
+
+    // Frees the evaluation keys of one party; its key pair and re-encryption keys stay valid. At 128 bits the
+    // evaluation keys of one party take about 30 GB, so parties sharing a machine must run one after another.
+    void releaseEvalKeys(const std::string& id);
+
     // 獲取特定實體的金鑰組 (用於傳遞公鑰給其他實體，並在 KM 內部獲取 sk)
     EntityKeys getEntityKeys(const std::string& id) const {
         return entity_keys.at(id);
@@ -52,4 +61,4 @@ public:
     }
     // ★★★ 請將它貼上(Paste) 到 public 區域這裡 ★★★
     EntityKeys generateSingleKeyPair(const std::string& id, bool genAuxKeys = true);
-};
+};

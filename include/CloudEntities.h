@@ -20,6 +20,8 @@ protected:
     
     std::map<std::string, ReEncryptionKey> rk_out_map; // rk_{cloud -> coordinator}
 
+    std::function<void(size_t, size_t, const Ciphertext<DCRTPoly>&, const CiphertextVector&)> on_simd_layer;
+
     // --- 核心 FHE 輔助函數 (Single-Cloud) ---
     // Inner Product: ct_x * ct_q -> RotSum (Chapter 5.3.1)
     Ciphertext<DCRTPoly> InnerProduct(const Ciphertext<DCRTPoly>& ct_x, const Ciphertext<DCRTPoly>& ct_q, const std::vector<int>& rot_list);
@@ -64,6 +66,40 @@ public:
     std::vector<EncryptedRecord> performLocalkNN(
         const Ciphertext<DCRTPoly>& ct_query, 
         const std::string& coordinator_id);
+
+    // --- SIMD Bitonic top-K (FHEParams::simd_slots), the current local filter, see include/simd_topk.h ---
+    // Prepared once by the data owner under this cloud's public key. Slot j belongs to record j of this cloud:
+    //   features(f) : x_jf * simdtopk::FeatureScale(params), 0 in unused slots
+    //   labels[c]   : 1 where record j has class c
+    //   global_ids  : index of record j among the total_records of all clouds (public, breaks distance ties)
+    void loadSimdData(uint32_t num_features, CiphertextSource features, const CiphertextVector& labels,
+                      const std::vector<uint32_t>& global_ids, uint32_t total_records);
+
+    // distances -> oblivious top-k_out_local -> all other slots zeroed -> PRE to the coordinator.
+    // query comes from Querist::encryptSimdQuery.
+    SimdCandidates performSimdFilter(const CiphertextVector& query, const std::string& coordinator_id);
+
+    // Called after every layer of performSimdFilter / aggregateAndVoteSimd (progress reports, tests); its time is
+    // not counted in the statistics.
+    using SimdLayerObserver = std::function<void(size_t layer, size_t layers, const Ciphertext<DCRTPoly>& ct_d,
+                                                 const CiphertextVector& ct_y)>;
+    void setSimdLayerObserver(SimdLayerObserver f) { on_simd_layer = std::move(f); }
+
+    struct FilterStats {
+        double expand_s = 0;  // performSimdFilter only: splitting the query into one ciphertext per feature
+        double distance_s = 0, filter_s = 0, pre_s = 0;
+        long bootstraps = 0;
+        size_t stages = 0;
+    };
+    const FilterStats& lastFilterStats() const { return filter_stats; }
+
+private:
+    FilterStats filter_stats;
+
+    uint32_t simd_features = 0, simd_total = 0;
+    CiphertextSource simd_source;
+    CiphertextVector simd_labels;
+    std::vector<uint32_t> simd_ids;
 };
 
 
@@ -96,4 +132,21 @@ public:
     Ciphertext<DCRTPoly> aggregateAndVote(
         const std::map<std::string, std::vector<EncryptedRecord>>& multi_cloud_candidates,
         const std::string& querist_id);
-};
+
+    // The aggregation for DataCloud::performSimdFilter outputs: the clouds' blocks are merged pairwise, keeping
+    // the k_out_local smallest keys (simdtopk::CoordinatorSchedule) -> vote of the first k_nearest -> one-hot ArgMax
+    // (ties -> lowest class) -> PRE.
+    // Needs the keys of KeyManager::generateSimdCoordinatorKeys.
+    Ciphertext<DCRTPoly> aggregateAndVoteSimd(const std::map<std::string, SimdCandidates>& candidates,
+                                              const std::string& querist_id);
+
+    struct MergeStats {
+        double sort_s = 0, vote_s = 0, pre_s = 0;
+        long bootstraps = 0;
+        size_t stages = 0;
+    };
+    const MergeStats& lastMergeStats() const { return merge_stats; }
+
+private:
+    MergeStats merge_stats;
+};

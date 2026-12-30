@@ -3,6 +3,7 @@
 #include "../include/bitonic_fixed.h"
 #include "../include/sign_cmp.h"
 #include "../include/sign_stages.h"
+#include "../include/simd_topk.h"
 
 #include <chrono>
 #include <cmath>
@@ -206,8 +207,8 @@ std::vector<EncryptedRecord> DataCloud::performLocalkNN(
               << std::endl;
 
     // 2. Local Top-k by homomorphic QuickSelect (placeholder)
-    std::cerr << "WARNING: the local filter in src/ is a placeholder: it returns the first K_out records "
-                 "regardless of distance. See README, section Status." << std::endl;
+    std::cerr << "WARNING: the local filter of performLocalkNN is a placeholder: it returns the first K_out "
+                 "records regardless of distance. Use performSimdFilter." << std::endl;
     int k_out = params.k_out_local;
     std::vector<EncryptedRecord> local_topk = HomomorphicQuickSelect(all_records, k_out);
 
@@ -243,6 +244,112 @@ std::vector<EncryptedRecord> DataCloud::performLocalkNN(
               << "): PRE completed. Ciphertexts ready for Coordinator." << std::endl;
 
     return reencrypted_results;
+}
+
+// ======================================================
+// DataCloud - SIMD Bitonic top-K local filter (include/simd_topk.h)
+// ======================================================
+void DataCloud::loadSimdData(uint32_t num_features, CiphertextSource features, const CiphertextVector& labels,
+                             const std::vector<uint32_t>& global_ids, uint32_t total_records) {
+    if (!num_features || global_ids.empty() || global_ids.size() > params.simd_slots ||
+        labels.size() != static_cast<size_t>(params.num_classes) || total_records > params.key_space) {
+        throw std::runtime_error("loadSimdData Error: need 1..simd_slots records, num_classes labels and "
+                                 "total_records <= key_space.");
+    }
+    for (uint32_t id : global_ids) {
+        if (id >= total_records) {
+            throw std::runtime_error("loadSimdData Error: global id out of range.");
+        }
+    }
+    // the largest key of an unused slot has to stay below the coordinator's empty slots (0.91 and up)
+    const double last_unused = params.distance_bound * params.key_space + total_records +
+                               (params.simd_slots - global_ids.size());
+    if (last_unused / simdtopk::KeyScale(params) >= 0.905) {
+        throw std::runtime_error("loadSimdData Error: key_space is too small for simd_slots.");
+    }
+    simd_features = num_features;
+    simd_source   = std::move(features);
+    simd_labels   = labels;
+    simd_ids      = global_ids;
+    simd_total    = total_records;
+    std::cout << "DataCloud (" << cloud_id << "): Loaded " << global_ids.size() << " records for the SIMD filter."
+              << std::endl;
+}
+
+SimdCandidates DataCloud::performSimdFilter(const CiphertextVector& query, const std::string& coordinator_id) {
+    using Clock = std::chrono::steady_clock;
+    auto since = [](Clock::time_point t) { return std::chrono::duration<double>(Clock::now() - t).count(); };
+
+    const uint32_t N = params.simd_slots, K = params.k_out_local;
+    if (K < static_cast<uint32_t>(params.k_nearest)) {
+        throw std::runtime_error("SimdFilter Error: k_out_local must be >= k_nearest.");
+    }
+    if (!simd_source) {
+        throw std::runtime_error("SimdFilter Error: no data, call loadSimdData first.");
+    }
+    if (query.size() != (simd_features + N - 1) / N) {
+        throw std::runtime_error("SimdFilter Error: wrong number of query ciphertexts, use Querist::encryptSimdQuery.");
+    }
+    if (!rk_out_map.count(coordinator_id)) {
+        throw std::runtime_error("SimdFilter Error: PRE key to the coordinator not registered.");
+    }
+    filter_stats = FilterStats();
+    simdtopk::Engine he(cc, params);
+
+    // 1. key_j = sum_f (x_jf - q_f)^2 (scaled) + global index / S; unused slots become distance_bound with an
+    //    unused index, so they are different from each other and never closer than a real record.
+    auto                 t      = Clock::now();
+    double               loaded = 0;  // creating the data ciphertexts is not part of the cloud's work
+    Ciphertext<DCRTPoly> sum;
+    for (uint32_t first = 0; first < simd_features; first += N) {
+        he.Expand(query[first / N], std::min(N, simd_features - first), [&](uint32_t i, const Ciphertext<DCRTPoly>& q) {
+            auto t0 = Clock::now();
+            auto x  = simd_source(first + i);
+            loaded += since(t0);
+            t0     = Clock::now();
+            auto d = cc->EvalSub(x, q);
+            d      = cc->EvalMult(d, d);
+            sum    = sum ? cc->EvalAdd(sum, d) : d;
+            filter_stats.distance_s += since(t0);
+        });
+    }
+    filter_stats.expand_s = since(t) - loaded - filter_stats.distance_s;
+    t                     = Clock::now();
+    const double        S = simdtopk::KeyScale(params);
+    std::vector<double> valid(N, 0.0), offset(N), keep(N, 0.0);
+    for (uint32_t j = 0; j < N; ++j) {
+        const bool real = j < simd_ids.size();
+        valid[j]  = real ? 1.0 : 0.0;
+        offset[j] = real ? simd_ids[j] / S
+                         : (params.distance_bound * params.key_space + simd_total + (j - simd_ids.size())) / S;
+        keep[j] = j < K ? 1.0 : 0.0;
+    }
+    SimdCandidates out{he.AddPt(he.MulPt(sum, valid), offset), simd_labels};
+    filter_stats.distance_s += since(t);
+
+    // 2. oblivious top-K
+    const auto schedule = simdtopk::Schedule(N, K);
+    for (size_t i = 0; i < schedule.size(); ++i) {
+        t = Clock::now();
+        he.Step(out.ct_d, out.ct_y, schedule[i]);
+        filter_stats.filter_s += since(t);
+        if (on_simd_layer) {
+            on_simd_layer(i + 1, schedule.size(), out.ct_d, out.ct_y);
+        }
+    }
+    filter_stats.stages     = schedule.size();
+    filter_stats.bootstraps = he.boots;
+
+    // 3. zero everything but the K candidates and re-encrypt for the coordinator
+    t = Clock::now();
+    const ReEncryptionKey rk = rk_out_map.at(coordinator_id);
+    auto send = [&](Ciphertext<DCRTPoly>& ct) { ct = cc->ReEncrypt(he.MulPt(ct, keep), rk); };
+    send(out.ct_d);
+    for (auto& ct : out.ct_y) {
+        send(ct);
+    }
+    filter_stats.pre_s = since(t);
+    return out;
 }
 
 // ======================================================
@@ -556,4 +663,125 @@ Ciphertext<DCRTPoly> Coordinator::aggregateAndVote(
     std::cout << "Coordinator: Aggregation complete. Result re-encrypted for Querist."
               << std::endl;
     return ct_y_final_Q;
+}
+
+// --------------------------------------------------------
+// Coordinator::aggregateAndVoteSimd (Algorithm 11 on the candidates of performSimdFilter)
+// --------------------------------------------------------
+Ciphertext<DCRTPoly> Coordinator::aggregateAndVoteSimd(const std::map<std::string, SimdCandidates>& candidates,
+                                                       const std::string&                           querist_id) {
+    using Clock = std::chrono::steady_clock;
+    auto since = [](Clock::time_point t) { return std::chrono::duration<double>(Clock::now() - t).count(); };
+
+    const uint32_t N = params.simd_slots, K = params.k_out_local, C = params.num_classes, k = params.k_nearest;
+    const uint32_t M = candidates.size(), n = simdtopk::NextPow2(M * K);
+    if (!N || !M || n > N || k > K || C < 2 || 2 * C > N) {
+        throw std::runtime_error("Coordinator Error: need M * k_out_local (next power of two) <= simd_slots, "
+                                 "k_nearest <= k_out_local and 2 <= num_classes <= simd_slots / 2.");
+    }
+    for (const auto& kv : candidates) {
+        if (kv.second.ct_y.size() != C) {
+            throw std::runtime_error("Coordinator Error: wrong number of label ciphertexts from " + kv.first);
+        }
+    }
+    if (!rk_final_map.count(querist_id)) {
+        throw std::runtime_error("Coordinator Error: Final PRE Key to Querist not registered!");
+    }
+    merge_stats = MergeStats();
+    simdtopk::Engine he(cc, params);
+    auto t = Clock::now();
+
+    // 1. cloud m goes to slots m*K..; the blocks without a cloud get distinct values above every key
+    SimdCandidates all;
+    int            shift = 0;
+    for (const auto& kv : candidates) {
+        if (!shift) {
+            all = kv.second;
+        } else {
+            all.ct_d = cc->EvalAdd(all.ct_d, cc->EvalRotate(kv.second.ct_d, -shift));
+            for (uint32_t c = 0; c < C; ++c) {
+                all.ct_y[c] = cc->EvalAdd(all.ct_y[c], cc->EvalRotate(kv.second.ct_y[c], -shift));
+            }
+        }
+        shift += K;
+    }
+    if (n > M * K) {
+        std::vector<double> pad(N, 0.0);
+        const auto          empty = simdtopk::EmptySlots(n - M * K);
+        std::copy(empty.begin(), empty.end(), pad.begin() + M * K);
+        all.ct_d = he.AddPt(all.ct_d, pad);
+    }
+
+    // 2. merge the blocks: slots 0..k-1 are the k nearest
+    merge_stats.sort_s  = since(t);
+    const auto schedule = simdtopk::CoordinatorSchedule(n, K, N);
+    for (size_t i = 0; i < schedule.size(); ++i) {
+        t = Clock::now();
+        he.Step(all.ct_d, all.ct_y, schedule[i]);
+        merge_stats.sort_s += since(t);
+        if (on_simd_layer) {
+            on_simd_layer(i + 1, schedule.size(), all.ct_d, all.ct_y);
+        }
+    }
+    merge_stats.stages = schedule.size();
+
+    // 3. (votes of class c) / k into slot c; the division keeps the vector within [0, 1] for bootstrapping
+    t = Clock::now();
+    std::vector<double> nearest(N, 0.0), first(N, 0.0);
+    std::fill(nearest.begin(), nearest.begin() + k, 1.0);
+    first[0] = 1.0 / k;
+    Ciphertext<DCRTPoly> votes;
+    for (uint32_t c = 0; c < C; ++c) {
+        if (he.Remaining(all.ct_y[c]) < 3) {  // two masks below, and the votes are bootstrapped after them
+            all.ct_y[c] = he.Boot(all.ct_y[c]);
+        }
+        auto v = he.MulPt(all.ct_y[c], nearest);
+        for (uint32_t s = 1; s < k; s *= 2) {  // only the first k slots are not 0
+            v = cc->EvalAdd(v, cc->EvalRotate(v, s));
+        }
+        v     = he.MulPt(v, first);
+        votes = votes ? cc->EvalAdd(votes, cc->EvalRotate(v, -static_cast<int>(c))) : v;
+    }
+    votes = he.Boot(votes);  // this one refresh saves one in each of the C - 1 comparisons below
+
+    // 4. one-hot ArgMax: class c wins if it beats every other class; half a vote breaks ties towards the lower class
+    const double sigma      = k + 1;
+    const int    iterations = simdtopk::IterationsFor(0.5 / sigma);
+    const auto   twice      = cc->EvalAdd(votes, cc->EvalRotate(votes, -static_cast<int>(C)));
+    std::vector<double> scale(N, 0.0), idle(N, -0.5);
+    std::fill(scale.begin(), scale.begin() + C, k / sigma);
+    std::fill(idle.begin(), idle.begin() + C, 0.0);
+    std::vector<Ciphertext<DCRTPoly>> wins;
+    for (uint32_t s = 1; s < C; ++s) {
+        std::vector<double> tie(N, 0.0);
+        for (uint32_t c = 0; c < C; ++c) {
+            tie[c] = (c + s < C ? 0.5 : -0.5) / k;
+        }
+        auto x = he.AddPt(cc->EvalSub(votes, cc->EvalRotate(twice, s)), tie);
+        x      = he.Sign(he.AddPt(he.MulPt(x, scale), idle), iterations);
+        if (he.Remaining(x) < 2) {  // the scaling below must leave one level
+            x = he.Boot(x);
+        }
+        wins.push_back(cc->EvalAdd(cc->EvalMult(x, 0.5), 0.5));
+    }
+    while (wins.size() > 1) {
+        std::vector<Ciphertext<DCRTPoly>> next;
+        for (auto& w : wins) {
+            if (he.Remaining(w) < 2) {
+                w = he.Boot(w);
+            }
+        }
+        for (size_t i = 0; i < wins.size(); i += 2) {
+            next.push_back(i + 1 < wins.size() ? cc->EvalMult(wins[i], wins[i + 1]) : wins[i]);
+        }
+        wins = std::move(next);
+    }
+    merge_stats.vote_s     = since(t);
+    merge_stats.bootstraps = he.boots;
+
+    // 5. final PRE to the querist
+    t        = Clock::now();
+    auto out = cc->ReEncrypt(wins[0], rk_final_map.at(querist_id));
+    merge_stats.pre_s = since(t);
+    return out;
 }

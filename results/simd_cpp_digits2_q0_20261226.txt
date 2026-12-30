@@ -1,0 +1,119 @@
+/home/<user>/cpknn/simd-cpp/digits2: 2 clouds, N=1024, K_out=8, k=5, layers 31 + 7, min gap 2.68e-08, f3 x28 (needed 25)
+
+--- KM: FHE CryptoContext Initialized ---
+ring 8192, NOT 128-bit secure, prec 18
+KM: Skipped AuxKeys for Querist (Save RAM)
+KM: Skipped AuxKeys for Coordinator (Save RAM)
+KM: Skipped AuxKeys for Cloud000 (Save RAM)
+KM: Generated SIMD top-K keys for Cloud000
+DataCloud (Cloud000): Initialized with PK.
+KM: Generated PRE Key: Cloud000->Coordinator
+DataCloud (Cloud000): Registered PRE Key to Coordinator
+DataCloud (Cloud000): Loaded 649 records for the SIMD filter.
+q0 Cloud000 layer 1/31 h=1 errD 4.2e-11 errY 2.9e-13
+q0 Cloud000 layer 2/31 h=2 errD 4.6e-11 errY 2.7e-13
+q0 Cloud000 layer 3/31 h=1 errD 4.1e-11 errY 2.7e-13
+q0 Cloud000 layer 4/31 h=4 errD 4.7e-11 errY 3.1e-13
+q0 Cloud000 layer 5/31 h=2 errD 5.1e-11 errY 3.1e-13
+q0 Cloud000 layer 6/31 h=1 errD 4.8e-11 errY 2.8e-13
+q0 Cloud000 layer 7/31 h=8 errD 4.6e-11 errY 2.8e-13
+q0 Cloud000 layer 8/31 h=4 errD 4.5e-11 errY 2.7e-13
+q0 Cloud000 layer 9/31 h=2 errD 4.9e-11 errY 2.7e-13
+q0 Cloud000 layer 10/31 h=1 errD 7.4e-11 errY 5.1e-11
+q0 Cloud000 layer 11/31 h=16 errD 7.5e-11 errY 5.1e-11
+q0 Cloud000 layer 12/31 h=4 errD 7.6e-11 errY 5.9e-11
+q0 Cloud000 layer 13/31 h=2 errD 8.6e-11 errY 5.2e-11
+q0 Cloud000 layer 14/31 h=1 errD 7.3e-11 errY 5.0e-11
+q0 Cloud000 layer 15/31 h=32 errD 7.4e-11 errY 5.2e-11
+q0 Cloud000 layer 16/31 h=4 errD 7.8e-11 errY 5.0e-11
+q0 Cloud000 layer 17/31 h=2 errD 7.4e-11 errY 5.6e-11
+q0 Cloud000 layer 18/31 h=1 errD 7.4e-11 errY 4.9e-11
+q0 Cloud000 layer 19/31 h=64 errD 1.1e-10 errY 9.2e-11
+q0 Cloud000 layer 20/31 h=4 errD 1.1e-10 errY 8.5e-11
+q0 Cloud000 layer 21/31 h=2 errD 1.1e-10 errY 8.3e-11
+q0 Cloud000 layer 22/31 h=1 errD 1.1e-10 errY 9.3e-11
+q0 Cloud000 layer 23/31 h=128 errD 1.1e-10 errY 9.1e-11
+q0 Cloud000 layer 24/31 h=4 errD 1.1e-10 errY 8.5e-11
+q0 Cloud000 layer 25/31 h=2 errD 1.1e-10 errY 9.6e-11
+q0 Cloud000 layer 26/31 h=1 errD 1.0e-10 errY 9.0e-11
+q0 Cloud000 layer 27/31 h=256 errD 1.0e-10 errY 8.5e-11
+q0 Cloud000 layer 28/31 h=4 errD 1.4e-10 errY 1.2e-10
+q0 Cloud000 layer 29/31 h=2 errD 1.3e-10 errY 1.1e-10
+q0 Cloud000 layer 30/31 h=1 errD 1.3e-10 errY 1.2e-10
+q0 Cloud000 layer 31/31 h=512 errD 1.4e-10 errY 1.1e-10
+q0 Cloud000: query 1 ct 1.3 MB, expand 0.3s distance 0.3s filter 558.9s (31 layers, 271 boots) mask+PRE 0.06s, sent 11.5 MB  errD 1.4e-10 errY 1.1e-10 after PRE 3.4e-11/8.4e-11  ok  peak 2.52 GB
+KM: Skipped AuxKeys for Cloud001 (Save RAM)
+KM: Generated SIMD top-K keys for Cloud001
+DataCloud (Cloud001): Initialized with PK.
+KM: Generated PRE Key: Cloud001->Coordinator
+DataCloud (Cloud001): Registered PRE Key to Coordinator
+DataCloud (Cloud001): Loaded 648 records for the SIMD filter.
+q0 Cloud001 layer 1/31 h=1 errD 4.8e-11 errY 3.7e-13
+q0 Cloud001 layer 2/31 h=2 errD 4.6e-11 errY 3.6e-13
+q0 Cloud001 layer 3/31 h=1 errD 5.0e-11 errY 3.7e-13
+q0 Cloud001 layer 4/31 h=4 errD 5.2e-11 errY 3.6e-13
+q0 Cloud001 layer 5/31 h=2 errD 4.3e-11 errY 3.6e-13
+q0 Cloud001 layer 6/31 h=1 errD 4.9e-11 errY 3.5e-13
+q0 Cloud001 layer 7/31 h=8 errD 5.1e-11 errY 4.0e-13
+q0 Cloud001 layer 8/31 h=4 errD 5.6e-11 errY 3.8e-13
+q0 Cloud001 layer 9/31 h=2 errD 4.6e-11 errY 3.6e-13
+q0 Cloud001 layer 10/31 h=1 errD 8.4e-11 errY 4.9e-11
+q0 Cloud001 layer 11/31 h=16 errD 7.8e-11 errY 4.8e-11
+q0 Cloud001 layer 12/31 h=4 errD 8.5e-11 errY 5.1e-11
+q0 Cloud001 layer 13/31 h=2 errD 8.6e-11 errY 5.3e-11
+q0 Cloud001 layer 14/31 h=1 errD 7.9e-11 errY 5.4e-11
+q0 Cloud001 layer 15/31 h=32 errD 8.1e-11 errY 4.8e-11
+q0 Cloud001 layer 16/31 h=4 errD 9.0e-11 errY 5.1e-11
+q0 Cloud001 layer 17/31 h=2 errD 8.3e-11 errY 5.2e-11
+q0 Cloud001 layer 18/31 h=1 errD 8.6e-11 errY 5.1e-11
+q0 Cloud001 layer 19/31 h=64 errD 1.3e-10 errY 8.3e-11
+q0 Cloud001 layer 20/31 h=4 errD 1.1e-10 errY 9.9e-11
+q0 Cloud001 layer 21/31 h=2 errD 1.2e-10 errY 8.4e-11
+q0 Cloud001 layer 22/31 h=1 errD 1.3e-10 errY 8.3e-11
+q0 Cloud001 layer 23/31 h=128 errD 1.2e-10 errY 8.9e-11
+q0 Cloud001 layer 24/31 h=4 errD 1.1e-10 errY 9.1e-11
+q0 Cloud001 layer 25/31 h=2 errD 1.2e-10 errY 8.3e-11
+q0 Cloud001 layer 26/31 h=1 errD 1.1e-10 errY 9.1e-11
+q0 Cloud001 layer 27/31 h=256 errD 1.2e-10 errY 7.8e-11
+q0 Cloud001 layer 28/31 h=4 errD 1.3e-10 errY 1.2e-10
+q0 Cloud001 layer 29/31 h=2 errD 1.4e-10 errY 1.2e-10
+q0 Cloud001 layer 30/31 h=1 errD 1.4e-10 errY 1.2e-10
+q0 Cloud001 layer 31/31 h=512 errD 1.3e-10 errY 1.3e-10
+q0 Cloud001: query 1 ct 1.3 MB, expand 0.3s distance 0.3s filter 582.9s (31 layers, 271 boots) mask+PRE 0.06s, sent 11.5 MB  errD 1.3e-10 errY 1.3e-10 after PRE 1.8e-11/8.4e-11  ok  peak 2.58 GB
+KM: Generated SIMD coordinator keys for Coordinator
+DataCloud (Coordinator): Initialized with PK.
+KM: Generated PRE Key: Coordinator->Querist
+Coordinator: Registered final PRE Key to Querist
+q0 Coordinator layer 1/7 h=4 errD 3.4e-11 errY 8.6e-11
+q0 Coordinator layer 2/7 h=2 errD 3.4e-11 errY 8.4e-11
+q0 Coordinator layer 3/7 h=1 errD 3.6e-11 errY 8.5e-11
+q0 Coordinator layer 4/7 h=8 errD 3.6e-11 errY 8.4e-11
+q0 Coordinator layer 5/7 h=4 errD 5.2e-11 errY 1.1e-10
+q0 Coordinator layer 6/7 h=2 errD 4.7e-11 errY 1.1e-10
+q0 Coordinator layer 7/7 h=1 errD 4.3e-11 errY 1.1e-10
+Querist: Final result decrypted. Classified Index: 0 (Vote Count: 1)
+RESULT q0 predicted 0 exact k-NN 0 true 0 onehot err 2.9e-15  coordinator merge 147.8s (7 layers) vote 23.8s PRE 0.00s 75 boots errD 4.3e-11 errY 1.1e-10  ok  peak 2.58 GB
+ALL OK
+	Command being timed: "/home/<user>/cpknn/simd-cpp2/simd_e2e /home/<user>/cpknn/simd-cpp/digits2 --queries 0 --out /mnt/c/Users/<user>/Desktop/ckks/ckks_bitonic/results/simd_cpp_digits2_q0_20261226.csv"
+	User time (seconds): 17282.86
+	System time (seconds): 268.33
+	Percent of CPU this job got: 1327%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 22:01.79
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 2577324
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 0
+	Minor (reclaiming a frame) page faults: 86717016
+	Voluntary context switches: 1578925
+	Involuntary context switches: 579343
+	Swaps: 0
+	File system inputs: 552
+	File system outputs: 0
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0

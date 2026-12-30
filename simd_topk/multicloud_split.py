@@ -120,7 +120,7 @@ def st_coord(a,qi):
     for m in range(M):
         for j in range(1+C):
             v=o.load(f"{a.dir}/q{qi}_cand{m}_{j}.ct");v=v if m==0 else cc.EvalRotate(v,-K*m);V[j]=v if V[j] is None else cc.EvalAdd(V[j],v)
-    eD=cc.EvalAdd(V[0],o.pt(np.r_[np.zeros(M*K),np.full(nc-M*K,0.95),np.zeros(n-nc)])) if nc>M*K else V[0];eY=V[1:];ts=0.
+    eD=cc.EvalAdd(V[0],o.pt(np.r_[np.zeros(M*K),MC.pads(nc-M*K),np.zeros(n-nc)])) if nc>M*K else V[0];eY=V[1:];ts=0.
     for i,l in enumerate(cs):
         t=time.time();eD,eY=o.layer(eD,eY,l);dt=time.time()-t;ts+=dt;print(f"q{qi} coordinator layer {i+1}/{len(cs)} {dt:.1f}s boots {o.boots}",flush=True)
     r=o.dec(eD);true=np.sort(np.concatenate([np.sort(d[p]*NG+p)[:K] for p in parts]));err=abs(r[:M*K]-true/S).max()   # exact merged order
@@ -129,6 +129,7 @@ def st_coord(a,qi):
     for k in a.k:                                              # same algebra as multicloud.py, repeated for every k
         t=time.time();b0=o.boots;it=MC.vote_it(k);mk=o.pt(np.r_[np.ones(k),np.zeros(n-k)]);e0=o.pt(np.r_[1.,np.zeros(n-1)]);votes=None
         for cl,v in enumerate(eY):
+            if o.rem(v)<3:v=o.boot(v)                                          # two masks follow; the sum must still have a level left
             v=cc.EvalMult(v,mk);s_=1
             while s_<nc:v=cc.EvalAdd(v,cc.EvalRotate(v,s_));s_*=2
             v=cc.EvalMult(v,e0);v=v if cl==0 else cc.EvalRotate(v,-cl);votes=v if votes is None else cc.EvalAdd(votes,v)

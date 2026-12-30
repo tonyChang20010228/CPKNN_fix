@@ -24,6 +24,7 @@ layers is r(r+1)/2 + (m−r) + (m−r−1)·r, i.e. 35 / 41 / 46 for `N` = 2048 
 | `multicloud.py` | full flow: clouds, PRE, coordinator sort, vote, ArgMax, PRE to the querist |
 | `multicloud_split.py` | same circuit, one process per party, ciphertexts exchanged as files; needed for 128-bit with 32 GB RAM; can resume |
 | `multicloud_data.py` | `multicloud.py` for Letter, ISOLET and digits; `--only-cloud m` runs the filter of one cloud |
+| `multicloud_split_data.py` | `multicloud_split.py` for Letter, ISOLET and digits; `--packed-query --merge` selects the newer version, see below |
 | `count_ops.py`, `ct_size.py` | operation counts, ciphertext and key sizes |
 | `boot_prec.py`, `boot_fill.py` | bootstrapping precision; effect of the filler in unused slots |
 | `pick_close_votes.py` | lists the test queries with a small vote margin |
@@ -44,7 +45,15 @@ python3 multicloud.py run --clouds 2 --k 5 --queries 0 --clean --fill random --c
 python3 multicloud_split.py run --secure --prec 17 --clouds 2 --k 5 --kout 8 --queries 0 --clean --fill random --dir ~/cpknn_split
 # not 128-bit secure, Letter, 5 clouds, about 1 h 20 min and 9.3 GB for one query (--data letter is the default)
 python3 multicloud_data.py run --clouds 5 --k 5 --kout 8 --queries 0 --clean --fill random --check
+# 128-bit, newer version, digits, 2 clouds: about 4 h 25 min and 33 GB of RAM + swap for one query
+python3 multicloud_split_data.py run --data digits --secure --prec 17 --clouds 2 --k 5 --kout 8 --queries 0 --clean --fill random --packed-query --merge --dir ~/cpknn_split_digits
+# 128-bit, newer version, Letter, 2 clouds with 8000 records each: about 10 h 24 min and 48 GB of RAM + swap
+python3 multicloud_split_data.py run --data letter --secure --prec 17 --clouds 2 --k 5 --kout 8 --queries 0 --clean --fill random --packed-query --merge --dir ~/cpknn_split_letter
 ```
+
+`--packed-query` puts all features of the query into one ciphertext per cloud, which the cloud expands itself (the full
+replication of Halevi and Shoup, *Algorithms in HElib*, 2014). `--merge` lets the coordinator continue from the clouds'
+bitonic outputs instead of sorting all candidates from scratch, and refreshes the votes once before the class comparisons.
 
 Letter needs the UCI file (CC BY 4.0) at `data/letter/raw/letter-recognition.data` in the repository root:
 
@@ -117,6 +126,35 @@ Peak RAM of one process: 32.19 GB. The distance error is at most 3.06e-9 in the 
 the smallest key gap is 2.68e-8. This is one query with a unanimous vote (5:0), so it shows feasibility, not accuracy.
 The parties ran one after another on the same machine.
 
+### Full flow at 128-bit in four settings, before and after `--packed-query --merge`
+
+One query each (query 0, `K_out` = 8, k = 5). All labels equal plaintext k-NN in both versions. Before → after:
+
+| Setting | Filter per cloud | Coordinator | Coordinator bootstraps | Query per cloud | Total traffic | Peak RAM + swap, after |
+|---|---|---|---|---|---|---|
+| digits, 2 clouds | 6926.1–7140.4 → 6877.9–6985.8 s | 2503.1 → 1891.6 s | 98 → 75 | 4966.6 → 21.0 MB | 10.3 → 0.42 GB | 33.3 GB |
+| ISOLET, 2 clouds | 10941.4–10984.9 → 11469.0–11592.5 s | 4227.4 → 3135.7 s | 154 → 107 | 47880.8 → 29.4 MB | 96.8 → 1.09 GB | 41.4 GB |
+| Letter, 5 clouds | 11453.0–11784.4 → 11170.2–11612.0 s | 7412.5 → 5573.9 s | 241 → 195 | 1241.6 → 16.8 MB | 8.8 → 2.64 GB | 41.7 GB |
+| Letter, 2 clouds (`N` = 8192) | 16479.7–16676.1 → 16582.9–16586.2 s | 5450.0 → 4035.2 s | 157 → 107 | 1241.6 → 16.8 MB | 3.1 → 0.61 GB | 48.2 GB |
+
+- With the parties one after another, the whole flow took 4 h 25 min for digits (before: about 4 h 39 min), about 7 h 25 min
+  for ISOLET (7 h 35 min), 10 h 24 min for Letter with 2 clouds (10 h 48 min), and 17 h 28 min for Letter with 5 clouds.
+- ISOLET after: the computer slept for 8 h 9 min during the filter of cloud 0. The result was correct, but that time is not
+  usable, so this filter was repeated alone with the same keys and query ciphertext; the table shows the repeated 11469.0 s,
+  and the 7 h 25 min are calculated from the separately measured stages.
+- The filter did not get faster. If every cloud had its own machine, filter + coordinator would take 3–10% less time in
+  total (calculated), although the coordinator alone takes 24–26% less.
+- The full flow ran once per version and setting, and the runs used swap, so the times are only a rough guide. The memory was sampled
+  once per minute and may miss higher peaks.
+- Letter with 5 clouds, before: in the first run the coordinator's distances could no longer be decrypted after the sort (see
+  "Configurations that failed"). The program was fixed and only the coordinator re-run, so the older version has no single end-to-end time.
+- Largest distance error in a cloud: 4.49e-9 for Letter with `N` = 8192, against a smallest key gap of 1.53e-8.
+
+The rows are in `results_multicloud_split_data.csv` (before) and `results_multicloud_split_v2.csv` (after); digits before is
+in `results_multicloud_split.csv`. The v2 file also has rows where only the coordinator was repeated on stored cloud outputs;
+they have an empty `cloud_expand_s`, and their `cloud_*` and `query_mb` columns are those of the earlier run. The first
+filter time in the last ISOLET row (41085.8 s) includes the 8 h 9 min of sleep.
+
 ### First-place ties and other k (not 128-bit secure, ring 2^13, 2 clouds, `K_out` = 8)
 
 The 13 test queries that have a first-place tie for at least one k in 2–8, each voted with k = 2, …, 8:
@@ -138,20 +176,22 @@ layers), `K_out` = 8. Smallest key gap: 1.53e-8.
 | cloud 0, filter only | not 128-bit | 0–2 | 3/3 | 1713.5–1726.0 s (three at once, 5 threads each) | 406 | at most 2.53e-11 | 2.16 GB |
 | 5 clouds, full flow, k = 5 | not 128-bit | 0 | 1/1 | 827.8–844.6 s per cloud | 406 per cloud | – | 9.28 GB |
 
-In the full flow the coordinator took 502.9 s and 241 bootstraps, and the vote was 4:1.
+In this full flow the coordinator took 502.9 s and 241 bootstraps, and the vote was 4:1. The full flows at 128-bit are in
+the table above.
 
 ### ISOLET (6238 records, 617 features, 26 classes)
 
 Official split: 6238 records as database, 1559 as queries, all features rounded to 0–3. 2 clouds with 3119 records each
-(`N` = 4096, 39 layers), `K_out` = 8. Smallest key gap: 1.98e-8. Only the distance and filter of cloud 0 were run: no PRE,
-coordinator or vote.
+(`N` = 4096, 39 layers), `K_out` = 8. Smallest key gap: 1.98e-8. The table covers cloud 0 alone; the full flow at
+128-bit is in the table above.
 
 | Run | Security | Queries | Correct | Filter time | Bootstraps | Distance error | Peak RAM |
 |---|---|---|---|---|---|---|---|
 | cloud 0, filter only | **128-bit** | 0 | 1/1 | not usable, see below | 406 | 3.06e-9 | 32.19 GB |
 | cloud 0, filter only | not 128-bit | 0–2 | 3/3 | 1419.3–1458.0 s (three at once, 5 threads each) | 406 | at most 2.68e-11 | 2.21 GB |
+| 2 clouds, full flow, k = 5 | not 128-bit | 0 | 1/1 | 725.3–732.6 s per cloud | 406 per cloud | 2.54e-11 | 2.66 GB |
 
-The 128-bit run recorded 18087.2 s for the filter, but it was paused by hand for about 5936 s in between, so do not use
+The single-cloud 128-bit run recorded 18087.2 s for the filter, but it was paused by hand for about 5936 s in between, so do not use
 that time. Encrypting the records and the query took 241.9 s and the distance 104.5 s, both before the pause.
 
 ### Plaintext simulation on Letter and ISOLET
@@ -177,10 +217,14 @@ The full output, with more settings, is in [`../results/sim_newdata.txt`](../res
 |---|---|---|
 | 128-bit, without `--clean`, query 0 | wrong result: bootstrapping errors added up to 7.1e-8, above the key gap | `--clean` |
 | 128-bit, `--clean`, filler 0.5, query 2 | one pair of equal-distance records swapped the wrong way at layer 14; the final set was still correct | `--fill random` |
+| 128-bit, Letter, 5 clouds, all 24 empty coordinator slots filled with 0.95 | comparing two equal fillers gives the comparator the input 0, which amplifies noise; the distances could not be decrypted after the sort | distinct fillers in 0.91–0.95 (function `pads`) |
 
-These rows are in `results.csv`, `results_v2.csv` and `results_encdist.csv`.
+Empty coordinator slots exist only if clouds × `K_out` is not a power of two. The cause was confirmed with digits, 3 clouds,
+ring 2^11 and `--prec 11` (not 128-bit secure): on the same cloud outputs, equal fillers fail and distinct ones are correct.
 
-### Communication per query, 2 clouds
+The first two rows are in `results.csv`, `results_v2.csv` and `results_encdist.csv`.
+
+### Communication per query, digits, 2 clouds, without `--packed-query`
 
 | Transfer | Ring 2^13, measured | 128-bit, computed |
 |---|---|---|

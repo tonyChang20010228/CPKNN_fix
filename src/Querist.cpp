@@ -1,5 +1,6 @@
 // src/Querist.cpp
 #include "../include/Querist.h" 
+#include "../include/simd_topk.h"
 #include <iostream>
 #include <algorithm>
 #include <cmath>
@@ -26,6 +27,35 @@ Ciphertext<DCRTPoly> Querist::encryptQuery(
 
     std::cout << "Querist: Query vector encrypted using destination public key." << std::endl;
     return ct_query;
+}
+
+// --------------------------------------------------------
+// Querist::encryptSimdQuery
+// --------------------------------------------------------
+CiphertextVector Querist::encryptSimdQuery(const std::vector<int>& query, const PublicKey<DCRTPoly>& dest_pk,
+                                           const FHEParams& params) {
+    if (!dest_pk) {
+        throw std::runtime_error("Querist Error: Destination public key is null.");
+    }
+    const double   scale = simdtopk::FeatureScale(params);
+    const uint32_t slots = params.simd_slots;
+    CiphertextVector out;
+    for (uint32_t first = 0; first < query.size(); first += slots) {
+        const uint32_t count  = std::min<uint32_t>(slots, query.size() - first);
+        const uint32_t period = simdtopk::NextPow2(count);
+        const int      level  = params.mult_depth - simdtopk::QueryLevels(count);
+        if (level < 0) {
+            throw std::runtime_error("Querist Error: mult_depth is too small for this number of features.");
+        }
+        std::vector<double> v(slots, 0.0);
+        for (uint32_t s = 0; s < slots; ++s) {
+            if (s % period < count) {
+                v[s] = query[first + s % period] * scale;
+            }
+        }
+        out.push_back(cc->Encrypt(dest_pk, cc->MakeCKKSPackedPlaintext(v, 1, level)));
+    }
+    return out;
 }
 
 // --------------------------------------------------------

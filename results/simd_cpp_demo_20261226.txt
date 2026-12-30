@@ -1,0 +1,81 @@
+
+--- KM: FHE CryptoContext Initialized ---
+KM: Skipped AuxKeys for Querist (Save RAM)
+KM: Skipped AuxKeys for Coordinator (Save RAM)
+KM: Generated SIMD coordinator keys for Coordinator
+DataCloud (Coordinator): Initialized with PK.
+KM: Generated PRE Key: Coordinator->Querist
+Coordinator: Registered final PRE Key to Querist
+KM: Skipped AuxKeys for Cloud0 (Save RAM)
+KM: Generated SIMD top-K keys for Cloud0
+DataCloud (Cloud0): Initialized with PK.
+KM: Generated PRE Key: Cloud0->Coordinator
+DataCloud (Cloud0): Registered PRE Key to Coordinator
+DataCloud (Cloud0): Loaded 9 records for the SIMD filter.
+KM: Skipped AuxKeys for Cloud1 (Save RAM)
+KM: Generated SIMD top-K keys for Cloud1
+DataCloud (Cloud1): Initialized with PK.
+KM: Generated PRE Key: Cloud1->Coordinator
+DataCloud (Cloud1): Registered PRE Key to Coordinator
+DataCloud (Cloud1): Loaded 9 records for the SIMD filter.
+KM: Skipped AuxKeys for Cloud2 (Save RAM)
+KM: Generated SIMD top-K keys for Cloud2
+DataCloud (Cloud2): Initialized with PK.
+KM: Generated PRE Key: Cloud2->Coordinator
+DataCloud (Cloud2): Registered PRE Key to Coordinator
+DataCloud (Cloud2): Loaded 9 records for the SIMD filter.
+Cloud0: layer 1/7
+Cloud0: layer 2/7
+Cloud0: layer 3/7
+Cloud0: layer 4/7
+Cloud0: layer 5/7
+Cloud0: layer 6/7
+Cloud0: layer 7/7
+Cloud1: layer 1/7
+Cloud1: layer 2/7
+Cloud1: layer 3/7
+Cloud1: layer 4/7
+Cloud1: layer 5/7
+Cloud1: layer 6/7
+Cloud1: layer 7/7
+Cloud2: layer 1/7
+Cloud2: layer 2/7
+Cloud2: layer 3/7
+Cloud2: layer 4/7
+Cloud2: layer 5/7
+Cloud2: layer 6/7
+Cloud2: layer 7/7
+Coordinator: layer 1/8
+Coordinator: layer 2/8
+Coordinator: layer 3/8
+Coordinator: layer 4/8
+Coordinator: layer 5/8
+Coordinator: layer 6/8
+Coordinator: layer 7/8
+Coordinator: layer 8/8
+Querist: Final result decrypted. Classified Index: 1 (Vote Count: 1)
+Final Classification Vector: [ 5.73706e-14 1 5.84891e-17 ]  expected class 1, max deviation from one-hot 5.73706e-14
+PASS
+	Command being timed: "/home/<user>/cpknn/simd-cpp2/cp_knn_exec"
+	User time (seconds): 3450.77
+	System time (seconds): 82.14
+	Percent of CPU this job got: 1236%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 4:45.74
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 1217444
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 42
+	Minor (reclaiming a frame) page faults: 20361137
+	Voluntary context switches: 591821
+	Involuntary context switches: 143142
+	Swaps: 0
+	File system inputs: 4944
+	File system outputs: 0
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
